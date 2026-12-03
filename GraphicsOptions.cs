@@ -25,7 +25,7 @@ public static class GraphicsOptions
     const int PictureH = 240;
 
     static readonly int[] Levels = [1, 2, 4, 8, 16];
-    static readonly string[] AnisoLabels = ["1 (off)", "2", "4", "8", "16"];
+    static readonly string[] AnisoLabels = ["", "2", "4", "8", "16"];
     static readonly string[] FrameLabels = ["4:3", "16:9"];
     static readonly string[] ScaleLabels = new string[8];
 
@@ -37,6 +37,7 @@ public static class GraphicsOptions
 
     public static void Install()
     {
+        Localization.Merge(Strings);
         SettingsRegistry.Extend("display.render_scale", Draw);
         OutputView.Prepare = EnsureArt;
         Event.AddListener<RuntimeReadyEvent>(_ => Apply());
@@ -60,8 +61,9 @@ public static class GraphicsOptions
 
     static void Draw()
     {
+        AnisoLabels[0] = Localization.T("kagero.graphics.anisotropy.off");
         int aniso = IndexOf(GteDepth.Anisotropy);
-        if (ImGui.Combo("Anisotropic filtering", ref aniso, AnisoLabels, AnisoLabels.Length))
+        if (ImGui.Combo(Localization.T("kagero.graphics.anisotropy"), ref aniso, AnisoLabels, AnisoLabels.Length))
         {
             GteDepth.Anisotropy = Levels[aniso];
             ConfigManager.View.SetInt(AnisoKey, Levels[aniso]);
@@ -69,10 +71,10 @@ public static class GraphicsOptions
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Samples along a pixel's long texture axis. 1 is one texel. Menus drawn near 1:1 stay one sample.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.anisotropy.hint"));
 
         bool mips = GteDepth.Mipmaps;
-        if (ImGui.Checkbox("Mipmaps", ref mips))
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.mipmaps"), ref mips))
         {
             GteDepth.Mipmaps = mips;
             ConfigManager.View.SetBool(MipKey, mips);
@@ -80,21 +82,21 @@ public static class GraphicsOptions
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("A mip chain for minified textures. Texture windows skip it.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.mipmaps.hint"));
 
         bool sharp = ConfigManager.Game.HighDetailWalls;
-        if (ImGui.Checkbox("Sharp walls and doors", ref sharp))
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.sharp"), ref sharp))
         {
             ConfigManager.Game.HighDetailWalls = sharp;
             ConfigManager.SaveGame();
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Keeps the close-up wallpaper and door art past the swap distance. The extra packets use the primitive buffers above 2 MB.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.sharp.hint"));
 
         FillScaleLabels();
         int scale = _scale - 1;
-        if (ImGui.Combo("Window size", ref scale, ScaleLabels, ScaleLabels.Length))
+        if (ImGui.Combo(Localization.T("kagero.graphics.window_size"), ref scale, ScaleLabels, ScaleLabels.Length))
         {
             _scale = scale + 1;
             ConfigManager.View.SetInt(ScaleKey, _scale);
@@ -103,10 +105,10 @@ public static class GraphicsOptions
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The picture is 320×240 times this. Render scale is the detail inside it. The menu bar sits outside this size.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.window_size.hint"));
 
         int frame = _wide ? 1 : 0;
-        if (ImGui.Combo("Frame", ref frame, FrameLabels, FrameLabels.Length))
+        if (ImGui.Combo(Localization.T("kagero.graphics.frame"), ref frame, FrameLabels, FrameLabels.Length))
         {
             _wide = frame == 1;
             ConfigManager.View.SetString(FrameKey, _wide ? "16:9" : "4:3");
@@ -116,10 +118,10 @@ public static class GraphicsOptions
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("16:9 widens the window around the picture and draws the side art. 4:3 fits the window to the picture.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.frame.hint"));
 
         if (!_wide) ImGui.BeginDisabled();
-        if (ImGui.Checkbox("Hide borders", ref _hide))
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.hide_borders"), ref _hide))
         {
             ConfigManager.View.SetBool(HideBordersKey, _hide);
             ConfigManager.SaveView(PanelManager.Panels);
@@ -127,9 +129,65 @@ public static class GraphicsOptions
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Leaves the side bars black.");
+            ImGui.SetTooltip(Localization.T("kagero.graphics.hide_borders.hint"));
         if (!_wide) ImGui.EndDisabled();
     }
+
+    // Game-specific settings travel with the source payload. The runtime owns
+    // the common settings; merging here also handles a live language change.
+    const string Strings = """
+    {"strings": {
+      "kagero.graphics.anisotropy": {
+        "en": "Anisotropic filtering", "pt-BR": "Filtragem anisotrópica", "es-419": "Filtrado anisotrópico"
+      },
+      "kagero.graphics.anisotropy.off": {
+        "en": "1 (off)", "pt-BR": "1 (desativada)", "es-419": "1 (desactivado)"
+      },
+      "kagero.graphics.anisotropy.hint": {
+        "en": "Improves texture clarity at oblique angles. 1 disables the filter.",
+        "pt-BR": "Melhora a nitidez das texturas vistas de lado. O valor 1 desativa o filtro.",
+        "es-419": "Mejora la nitidez de las texturas vistas de lado. El valor 1 desactiva el filtro."
+      },
+      "kagero.graphics.mipmaps": {
+        "en": "Mipmaps", "pt-BR": "Suavizar texturas distantes", "es-419": "Suavizar texturas lejanas"
+      },
+      "kagero.graphics.mipmaps.hint": {
+        "en": "Uses smaller texture versions to reduce shimmering in the distance.",
+        "pt-BR": "Usa versões menores das texturas para reduzir a cintilação à distância.",
+        "es-419": "Usa versiones más pequeñas de las texturas para reducir el parpadeo a distancia."
+      },
+      "kagero.graphics.sharp": {
+        "en": "Sharp walls and doors", "pt-BR": "Paredes e portas mais nítidas", "es-419": "Paredes y puertas más nítidas"
+      },
+      "kagero.graphics.sharp.hint": {
+        "en": "Keeps the more detailed wall and door textures visible at greater distances.",
+        "pt-BR": "Mantém as texturas mais detalhadas de paredes e portas visíveis a distâncias maiores.",
+        "es-419": "Mantiene visibles las texturas más detalladas de paredes y puertas a mayor distancia."
+      },
+      "kagero.graphics.window_size": {
+        "en": "Window size", "pt-BR": "Tamanho da janela", "es-419": "Tamaño de la ventana"
+      },
+      "kagero.graphics.window_size.hint": {
+        "en": "Multiplies the 320×240 picture size. Render scale controls detail inside it. The menu bar is outside this size.",
+        "pt-BR": "Multiplica a imagem de 320×240. A escala de renderização controla o detalhamento interno. A barra de menu fica fora desse tamanho.",
+        "es-419": "Multiplica la imagen de 320×240. La escala de renderizado controla el detalle interno. La barra de menú queda fuera de este tamaño."
+      },
+      "kagero.graphics.frame": {
+        "en": "Frame", "pt-BR": "Formato da janela", "es-419": "Formato de la ventana"
+      },
+      "kagero.graphics.frame.hint": {
+        "en": "16:9 adds side art around the 4:3 game picture. 4:3 fits the window to the picture.",
+        "pt-BR": "16:9 adiciona ilustrações laterais à imagem 4:3 do jogo. 4:3 ajusta a janela à imagem.",
+        "es-419": "16:9 añade ilustraciones laterales a la imagen 4:3 del juego. 4:3 ajusta la ventana a la imagen."
+      },
+      "kagero.graphics.hide_borders": {
+        "en": "Hide borders", "pt-BR": "Ocultar ilustrações laterais", "es-419": "Ocultar ilustraciones laterales"
+      },
+      "kagero.graphics.hide_borders.hint": {
+        "en": "Leaves the side bars black.", "pt-BR": "Deixa as faixas laterais pretas.", "es-419": "Deja las franjas laterales negras."
+      }
+    }}
+    """;
 
     static void EnsureArt()
     {
