@@ -177,6 +177,15 @@ public static class Runtime
         set => HostWindow.AppId = value;
     }
 
+    // 0113. A fork may have its own desktop identity while running the same
+    // disc. Hardware and dispatch quirks follow the game, not its window name.
+    private static string? _compatibilityId;
+    public static string CompatibilityId
+    {
+        get => _compatibilityId ?? AppId;
+        set => _compatibilityId = value;
+    }
+
     public static void SetIcons(IReadOnlyList<(byte[] Rgba, int Width, int Height)> images)
     {
         HostWindow.SetIcons(images);

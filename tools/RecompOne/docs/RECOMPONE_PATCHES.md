@@ -17,6 +17,15 @@ missing-device fallback, and settings migration/save/reload. See the game
 repository's `docs/KAGERO-HD-ROADMAP.md` for the validation limits. The diff is
 `patches/0112-output-device-settings.patch`.
 
+**0113 — Keep game compatibility independent of the desktop name.** The
+Deception II CD streaming paths and dispatcher guard previously selected
+themselves by `Runtime.AppId == "deception2"`. Renaming a fork disabled those
+paths and left the intro in repeated `CdlSetloc` timeouts without presentation.
+`Runtime.CompatibilityId` now selects these quirks, falling back to `AppId` for
+callers that do not set a profile. The Kagero fork sets `deception2` before
+runtime startup while keeping its own desktop app id. See
+`patches/0113-game-compatibility-id.patch` and the game's roadmap for validation.
+
 ## Inherited record
 
 This record moved here from Verdite2 (`Voicedrew11/verdite2`) on 2026-10-02, so
