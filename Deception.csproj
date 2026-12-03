@@ -9,7 +9,7 @@
         <AssemblyName>Deception</AssemblyName>
         <RootNamespace>Deception</RootNamespace>
         <!-- The file icon Explorer shows. The window icon is the same picture, set in Program.cs. -->
-        <ApplicationIcon>packaging\shared\deception2.ico</ApplicationIcon>
+        <ApplicationIcon>packaging\shared\kagero-hd-millennia.ico</ApplicationIcon>
         <!--
           QuickJit off: every method with no precompiled code is JIT-compiled once,
           fully optimised, and never tiered up. Tier-up recompiles a method, and
@@ -129,7 +129,7 @@
 
     <ItemGroup>
         <None Update="border\*.jpg" CopyToOutputDirectory="PreserveNewest" />
-        <Content Include="packaging\shared\deception2.png" Link="deception2.png" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="packaging\shared\kagero-hd-millennia.png" Link="kagero-hd-millennia.png" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

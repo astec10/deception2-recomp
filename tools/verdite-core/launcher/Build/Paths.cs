@@ -72,14 +72,13 @@ static class Paths
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrWhiteSpace(local))
         {
-            yield return Path.Combine(local, "Verdite2");
-            yield return Path.Combine(local, "KingsField2");
-            yield return Path.Combine(local, "KingsField2Recomp");
+            foreach (var name in Launcher.Game.PreviousDataNames)
+                yield return Path.Combine(local, name);
         }
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var xdg = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        foreach (var id in new[] { "verdite2", "kingsfield2", "kingsfield2recomp" })
+        foreach (var id in Launcher.Game.PreviousAppIds)
         {
             if (!string.IsNullOrWhiteSpace(xdg) && Path.IsPathRooted(xdg))
                 yield return Path.Combine(xdg, id);

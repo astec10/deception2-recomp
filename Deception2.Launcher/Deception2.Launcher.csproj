@@ -10,22 +10,25 @@
       AssemblyName is Deception2Launcher, not Deception. The game compiled at first
       run is Deception.dll (GameAssembly, and Deception.csproj), and it is loaded
       into this process's default context. Two assemblies with that simple name
-      cannot both live there. The player-facing stub is Deception2.exe;
+      cannot both live there. The player-facing stub is KageroHDMillennia.exe;
       packaging/package.env LAUNCHER_ASSEMBLY names the apphost the stub starts.
     -->
     <PropertyGroup>
         <AssemblyName>Deception2Launcher</AssemblyName>
         <RootNamespace>Deception2.Launcher</RootNamespace>
-        <VerditeAppId>deception2</VerditeAppId>
-        <VerditeEnvPrefix>DECEPTION2_</VerditeEnvPrefix>
+        <Product>Kagero HD Millennia</Product>
+        <Title>Kagero HD Millennia</Title>
+        <Company>astec10</Company>
+        <VerditeAppId>kagero-hd-millennia</VerditeAppId>
+        <VerditeEnvPrefix>KAGEROHDMILLENNIA_</VerditeEnvPrefix>
 
         <!--
           The file icon Explorer shows on Deception2Launcher.exe. The Windows
-          package's stub reads the same file (packaging/shared/deception2.ico).
-          The window wears packaging/shared/deception2.png, which Launcher.targets
+          package's stub reads the same file (packaging/shared/kagero-hd-millennia.ico).
+          The window wears packaging/shared/kagero-hd-millennia.png, which Launcher.targets
           copies beside this executable. Both are made from Icon.jpg.
         -->
-        <ApplicationIcon>..\packaging\shared\deception2.ico</ApplicationIcon>
+        <ApplicationIcon>..\packaging\shared\kagero-hd-millennia.ico</ApplicationIcon>
     </PropertyGroup>
 
     <Import Project="../tools/verdite-core/launcher/Launcher.targets" />

@@ -1,5 +1,35 @@
 # Packaging
 
+## Kagero HD Millennia fork
+
+The fork's package name is `KageroHDMillennia`, app id `kagero-hd-millennia`,
+and update repository `astec10/deception2-recomp`. Windows packages start through
+`KageroHDMillennia.exe`; the implementation assembly stays `Deception2Launcher`.
+`LAUNCHER_PROJECT` in `packaging/package.env` allows the existing source directory
+to keep its name. The fork has its own Inno Setup GUID and publisher `astec10`.
+The app id's PNG and ICO currently contain the unchanged upstream artwork.
+
+`LauncherGame.CompatibilityId` and the developer entry point set the runtime's
+compatibility profile to `deception2`. The CD streaming fixes and dispatcher
+guard depend on this game profile. They must remain active when the desktop app
+id changes; `Runtime.AppId` now identifies only the desktop application.
+
+The launcher uses `KAGEROHDMILLENNIA_DATA`, `KAGEROHDMILLENNIA_UPDATE_CHECK`
+and `KAGEROHDMILLENNIA_BUILD`. Its regular data folders are documented in
+[CONFIG.md](CONFIG.md). Only the previous `Deception2` / `deception2` data
+folders and the install folder are considered for missing player files.
+The source is never deleted, destination files are never replaced, and a
+data-directory override disables migration. The inherited King's Field
+`LegacyData.Migrate` call is inactive.
+
+Version numbers still come from reachable `vMAJOR.MINOR.PATCH` tags, with the
+commit in the informational version. The inherited baseline is `v0.1.1`;
+these changes do not create or publish a release. See
+[KAGERO-HD-ROADMAP.md](KAGERO-HD-ROADMAP.md) for validation.
+
+The following historical material predates this fork and includes King's Field
+and upstream names. The launcher record and `package.env` are authoritative.
+
 How the port becomes something a person can download, and why it is shaped the
 way it is. `docs/DEVELOPMENT.md` is still the document for working on the port;
 this one is about shipping it.

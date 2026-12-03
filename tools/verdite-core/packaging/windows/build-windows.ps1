@@ -34,7 +34,9 @@ if (-not $launcher) { $launcher = $name }
 
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist 'win-x64'
-$csproj = Join-Path $root "$name.Launcher\$name.Launcher.csproj"
+$project = $pkg['LAUNCHER_PROJECT']
+if (-not $project) { $project = "$name.Launcher\$name.Launcher.csproj" }
+$csproj = Join-Path $root $project
 $icon = Join-Path $root "packaging\shared\$appId.ico"
 
 # One rule for the number, for everything that names a build, as scripts/version.sh
@@ -126,6 +128,7 @@ Compress-Archive -Path "$stage\*" -DestinationPath $zip
 # The installer takes every name from here; it has no literal of its own.
 $env:VERDITE_VERSION = $version
 $env:VERDITE_NAME = $name
+$env:VERDITE_PUBLISHER = $pkg['PUBLISHER']
 $env:VERDITE_INNO_APP_ID = $pkg['INNO_APP_ID']
 $env:VERDITE_INNO_PRIVILEGES = $pkg['INNO_PRIVILEGES']
 $env:VERDITE_ROOT = "$root"

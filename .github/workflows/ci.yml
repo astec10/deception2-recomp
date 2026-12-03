@@ -118,10 +118,10 @@ jobs:
       - name: Assert a file left by an older release is not built
         run: |
           echo '#error left by an older release' > out/content/src/Stale.cs
-          DECEPTION2_DATA="$RUNNER_TEMP/data" DECEPTION2_UPDATE_CHECK=0 \
+          KAGEROHDMILLENNIA_DATA="$RUNNER_TEMP/data" KAGEROHDMILLENNIA_UPDATE_CHECK=0 \
             timeout 30 dotnet out/Deception2Launcher.dll > launch.log 2>&1 || true
           head -20 launch.log
-          grep -qx '\[Deception2\]   src/Stale.cs' launch.log \
+          grep -qx '\[KageroHDMillennia\]   src/Stale.cs' launch.log \
             || { echo "the launcher did not set aside a file the release did not ship"; exit 1; }
 
       # The Windows package's root exe is this stub, not the self-contained
@@ -129,7 +129,7 @@ jobs:
       # job that actually publishes the zip. It has no icon: the port ships no
       # mark, and the game points the shortcuts at the card icon it reads.
       - name: Build the Windows stub
-        run: dotnet build tools/verdite-core/packaging/windows/Stub/Verdite.Stub.csproj -c Release -p:StubName=Deception2 -p:StubChild=Deception2Launcher
+        run: dotnet build tools/verdite-core/packaging/windows/Stub/Verdite.Stub.csproj -c Release -p:StubName=KageroHDMillennia -p:StubChild=Deception2Launcher
 
       # Deception.csproj is deliberately NOT built here: it compiles
       # generated/ and so cannot build without the disc, by design.

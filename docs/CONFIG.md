@@ -1,6 +1,8 @@
 # Configuration
 
-`settings.json` and `interface.ini` are read from the working directory. `dotnet run` uses the shell's directory. Starting `Deception.exe` uses the folder that contains the executable. A missing field keeps the default below.
+`settings.json` and `interface.ini` are read from the working directory. The Kagero HD Millennia launcher sets it to `%LOCALAPPDATA%\KageroHDMillennia` on Windows, or `$XDG_DATA_HOME/kagero-hd-millennia` / `~/.local/share/kagero-hd-millennia` on Linux. `KAGEROHDMILLENNIA_DATA` overrides it. The developer entry point uses the shell's directory. A missing field keeps the default below.
+
+Audio output and OpenGL backend selection take effect after restarting the application. The audio page reports the device actually opened; an unavailable configured device falls back to the system default while keeping the saved preference. The video page offers Automatic, OpenGL 4.5, OpenGL 3.3 and OpenGL 2.1 and reports the active backend. Vulkan and Direct3D are not implemented.
 
 ## Disc
 
@@ -20,6 +22,7 @@ The first controller uses `Pad` in menus and `PadWalk` while walking, and the ke
 | `CardAPath`, `CardBPath` | `carda.sav`, `cardb.sav` |
 | `CardAEnabled`, `CardBEnabled` | `true` |
 | `MasterVolume` | `0.5` |
+| `AudioDevice` | Empty uses the system default. Choose an OpenAL Soft playback device in the audio settings and restart. If it is unavailable, the game uses the system default. |
 | `SpuVolume`, `XaVolume` | `1.0` |
 | `Muted` | `false` |
 | `PadDevice`, `PadDevice2` | `""` |

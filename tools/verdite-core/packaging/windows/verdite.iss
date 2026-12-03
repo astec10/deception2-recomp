@@ -17,6 +17,10 @@
 #define AppName    GetEnv("VERDITE_NAME")
 #define AppGuid    GetEnv("VERDITE_INNO_APP_ID")
 #define Root       GetEnv("VERDITE_ROOT")
+#define Publisher  GetEnv("VERDITE_PUBLISHER")
+#if Publisher == ""
+  #define Publisher "Voicedrew11"
+#endif
 #if AppVersion == "" || AppName == "" || AppGuid == "" || Root == ""
   #error VERDITE_VERSION, VERDITE_NAME, VERDITE_INNO_APP_ID or VERDITE_ROOT is not set. Run the game's packaging/windows/build-windows.ps1 rather than iscc directly.
 #endif
@@ -36,7 +40,7 @@
 AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=Voicedrew11
+AppPublisher={#Publisher}
 PrivilegesRequired={#Privileges}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}

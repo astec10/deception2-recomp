@@ -9,17 +9,28 @@ namespace Verdite.Launcher;
 public sealed record LauncherGame
 {
     /// <summary>
-    /// The port's name, as a player sees it: the window title, the console tag
-    /// (<c>[Verdite2]</c>), the Windows data folder, the env prefix
+    /// The port's identifier: the console tag (<c>[Verdite2]</c>),
+    /// the Windows data folder, the env prefix
     /// (<c>VERDITE2_</c>), the View key of the update setting.
     /// </summary>
     public required string Name { get; init; }
+
+    /// <summary>Optional player-facing title, independent of file and environment names.</summary>
+    public string? DisplayName { get; init; }
+    public string Title => DisplayName ?? Name;
+
+    /// <summary>Only these earlier folders may supply missing player files.</summary>
+    public IReadOnlyList<string> PreviousDataNames { get; init; } = [];
+    public IReadOnlyList<string> PreviousAppIds { get; init; } = [];
 
     /// <summary>
     /// The lowercase id: the Wayland app id (and so the desktop entry and the icon
     /// the compositor looks up), the XDG data folder, the shipped icon's file name.
     /// </summary>
     public required string AppId { get; init; }
+
+    /// <summary>Runtime quirks for the original game, independent of the desktop app id.</summary>
+    public string? CompatibilityId { get; init; }
 
     /// <summary>The game's title for a player, in the build popup: "King's Field".</summary>
     public required string GameTitle { get; init; }
@@ -68,8 +79,8 @@ public sealed record LauncherGame
 
     /// <summary>
     /// The launcher's strings with this game's names in them: <c>%NAME%</c> is
-    /// <see cref="Name"/>, <c>%GAME%</c> is <see cref="GameTitle"/> and
+    /// <see cref="Title"/>, <c>%GAME%</c> is <see cref="GameTitle"/> and
     /// <c>%SERIAL%</c> is <see cref="Serial"/>.
     /// </summary>
-    public string Fill(string text) => text.Replace("%NAME%", Name).Replace("%GAME%", GameTitle).Replace("%SERIAL%", Serial);
+    public string Fill(string text) => text.Replace("%NAME%", Title).Replace("%GAME%", GameTitle).Replace("%SERIAL%", Serial);
 }

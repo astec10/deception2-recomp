@@ -61,7 +61,8 @@ public static class Launcher
             // Before the window is made: on Wayland the app id is how the
             // compositor finds this entry, and so the icon.
             Runtime.AppId = game.AppId;
-            Runtime.Initialize($"{game.Name} {Ver.Number}");
+            Runtime.CompatibilityId = game.CompatibilityId ?? game.AppId;
+            Runtime.Initialize($"{game.Title} {Ver.Number}");
             Localization.Merge(game.Fill(BuildProgressPopup.Strings));
             Localization.Merge(game.Fill(UpdateBadge.Strings));
 
