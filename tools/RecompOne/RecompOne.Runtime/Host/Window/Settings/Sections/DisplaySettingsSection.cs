@@ -68,14 +68,22 @@ internal sealed class DisplaySettingsSection : ISettingsSection
 
         var index = Array.IndexOf(Backends, ConfigManager.View.GpuBackend);
         if (index < 0) index = 0;
-        if (ImGui.Combo(Localization.T("settings.display.backend"), ref index, Backends, Backends.Length))
+        var labels = new[]
+        {
+            Localization.T("settings.display.backend_auto"),
+            "OpenGL 4.5",
+            "OpenGL 3.3",
+            "OpenGL 2.1"
+        };
+        if (ImGui.Combo(Localization.T("settings.display.backend"), ref index, labels, labels.Length))
         {
             ConfigManager.View.GpuBackend = Backends[index];
             ConfigManager.SaveView(PanelManager.Panels);
             NoticePopup.Show(Localization.T("common.restart_required"));
         }
 
-        ImGui.TextDisabled(Localization.T("settings.display.backend_running", Hle.GpuBackendFactory.Selected));
+        ImGui.TextDisabled(Localization.T("settings.display.backend_running",
+            labels[(int)Hle.GpuBackendFactory.Selected]));
 
         // Upstream draws a frame-rate slider and a PGXP block here; this port draws
         // neither, and a future merge should not take them back.

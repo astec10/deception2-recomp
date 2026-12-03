@@ -22,6 +22,7 @@ internal sealed class AudioSettingsSection : ISettingsSection
     public void Draw()
     {
         var game = ConfigManager.Game;
+        DrawOutputDevice(game);
 
         var volume = game.MasterVolume;
         if (ImGui.SliderFloat(Localization.T("settings.audio.master"), ref volume, 0f, 1f, "%.2f"))
@@ -60,5 +61,38 @@ internal sealed class AudioSettingsSection : ISettingsSection
             Apply();
             ConfigManager.SaveGame();
         }
+    }
+
+    private static void DrawOutputDevice(GameConfig game)
+    {
+        var systemDefault = Localization.T("settings.audio.device_default");
+        var chosen = game.AudioDevice ?? "";
+        if (ImGui.BeginCombo(Localization.T("settings.audio.device"),
+                chosen.Length == 0 ? systemDefault : chosen))
+        {
+            if (ImGui.Selectable(systemDefault + "##default", chosen.Length == 0))
+                SelectOutputDevice(game, "");
+
+            for (var i = 0; i < Audio.PlaybackDevices.Count; i++)
+            {
+                var device = Audio.PlaybackDevices[i];
+                if (ImGui.Selectable($"{device}##device{i}", device == chosen))
+                    SelectOutputDevice(game, device);
+            }
+            ImGui.EndCombo();
+        }
+
+        ImGuiEx.TextDisabled(Audio.ActiveDevice is { Length: > 0 } active
+            ? Localization.T("settings.audio.device_running", active)
+            : Localization.T("settings.audio.device_inactive"));
+        ImGui.Separator();
+    }
+
+    private static void SelectOutputDevice(GameConfig game, string device)
+    {
+        if (game.AudioDevice == device) return;
+        game.AudioDevice = device;
+        ConfigManager.SaveGame();
+        NoticePopup.Show(Localization.T("common.restart_required"));
     }
 }

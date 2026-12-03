@@ -1,0 +1,422 @@
+diff --git a/RecompOne.Runtime/Config/GameConfig.cs b/RecompOne.Runtime/Config/GameConfig.cs
+index 449dad8..4cb3475 100644
+--- a/RecompOne.Runtime/Config/GameConfig.cs
++++ b/RecompOne.Runtime/Config/GameConfig.cs
+@@ -278,6 +278,7 @@ public class GameConfig
+     public bool CardAEnabled { get; set; } = true;
+     public bool CardBEnabled { get; set; } = true;
+     public float MasterVolume { get; set; } = 0.5f; // We don't wanna bust your ear drums out on initial run <3
++    public string AudioDevice { get; set; } = "";
+     public float SpuVolume { get; set; } = 1.0f;
+     public float XaVolume { get; set; } = 1.0f;
+     public bool Muted { get; set; } = false;
+diff --git a/RecompOne.Runtime/Host/Audio.cs b/RecompOne.Runtime/Host/Audio.cs
+index ab862d2..39c03a7 100644
+--- a/RecompOne.Runtime/Host/Audio.cs
++++ b/RecompOne.Runtime/Host/Audio.cs
+@@ -32,21 +32,35 @@ internal static unsafe class Audio
+     private static volatile bool _running;
+     private static float _masterVolume = 1.0f;
+ 
++    // 0112. Keep the persisted preference separate from the device actually
++    // opened, so a missing output can fall back without losing that preference.
++    private const GetContextString AllDevicesSpecifier = (GetContextString)0x1013;
++
++    public static IReadOnlyList<string> PlaybackDevices { get; private set; } = [];
++    public static string? ActiveDevice { get; private set; }
++
+     public static void Initialize()
+     {
+         try
+         {
+             _alc = ALContext.GetApi(true);
+             _al = AL.GetApi(true);
+-            _device = _alc.OpenDevice("");
+-            if (_device == null)
++            var enumerateAll = _alc.IsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT");
++            PlaybackDevices = ReadPlaybackDevices(enumerateAll);
++            var requested = Config.ConfigManager.Game.AudioDevice;
++            var useDefault = string.IsNullOrWhiteSpace(requested);
++            if (!useDefault && !TryOpenDevice(requested!))
++                Console.Error.WriteLine($"[Host] audio device unavailable: {requested}; using system default");
++
++            if (_device == null && !TryOpenDevice(""))
+             {
+                 Console.Error.WriteLine("[Host] no audio device, audio disabled");
+                 return;
+             }
+ 
+-            _context = _alc.CreateContext(_device, null);
+-            _alc.MakeContextCurrent(_context);
++            ActiveDevice = _alc.GetContextProperty(_device,
++                enumerateAll ? AllDevicesSpecifier : GetContextString.DeviceSpecifier);
++            Console.WriteLine($"[Host] audio output: {ActiveDevice}");
+ 
+             _source = _al.GenSource();
+             _al.SetSourceProperty(_source, SourceFloat.Gain, _masterVolume);
+@@ -77,6 +91,48 @@ internal static unsafe class Audio
+         }
+     }
+ 
++    private static bool TryOpenDevice(string name)
++    {
++        var device = _alc!.OpenDevice(name);
++        if (device == null) return false;
++
++        var context = _alc.CreateContext(device, null);
++        if (context == null || !_alc.MakeContextCurrent(context))
++        {
++            if (context != null) _alc.DestroyContext(context);
++            _alc.CloseDevice(device);
++            return false;
++        }
++
++        _device = device;
++        _context = context;
++        return true;
++    }
++
++    private static IReadOnlyList<string> ReadPlaybackDevices(bool enumerateAll)
++    {
++        if (!enumerateAll && !_alc!.IsExtensionPresent(null, "ALC_ENUMERATION_EXT"))
++            return [];
++        if (!_alc!.Context.TryGetProcAddress("alcGetString", out var address))
++            return [];
++
++        // OpenAL exposes a double-NUL-terminated list. The single-string
++        // binding would return only the first device.
++        var getString = (delegate* unmanaged[Cdecl]<ALDevice*, GetContextString, byte*>)address;
++        var entry = getString(null, enumerateAll ? AllDevicesSpecifier : GetContextString.DeviceSpecifier);
++        if (entry == null) return [];
++
++        var names = new List<string>();
++        while (*entry != 0)
++        {
++            var start = entry;
++            while (*entry != 0) entry++;
++            names.Add(Marshal.PtrToStringUTF8((nint)start, (int)(entry - start)));
++            entry++;
++        }
++        return names;
++    }
++
+     public static void Attach(Spu? spu)
+     {
+         if (spu == null) return;
+@@ -216,4 +272,4 @@ internal static unsafe class Audio
+         if (_context != null) _alc.DestroyContext(_context);
+         if (_device != null) _alc.CloseDevice(_device);
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/RecompOne.Runtime/Host/Window/Assets/languages.json b/RecompOne.Runtime/Host/Window/Assets/languages.json
+index ddc1d1f..25fcc20 100644
+--- a/RecompOne.Runtime/Host/Window/Assets/languages.json
++++ b/RecompOne.Runtime/Host/Window/Assets/languages.json
+@@ -50,7 +50,7 @@
+     },
+     "menu.system.hard_reset": {
+       "en": "Hard Reset",
+-      "pt-BR": "Hard Reset",
++      "pt-BR": "Reiniciar jogo",
+       "es-419": "Hard Reset",
+       "ja-JP": "ハードリセット",
+       "zh-CN": "重新启动",
+@@ -82,7 +82,7 @@
+     },
+     "menu.system.backup_cards": {
+       "en": "Backup",
+-      "pt-BR": "Backup",
++      "pt-BR": "Criar cópia de segurança",
+       "es-419": "Copia de seguridad",
+       "ja-JP": "バックアップ",
+       "zh-CN": "备份",
+@@ -822,6 +822,14 @@
+       "zh-CN": "图形后端",
+       "fr-FR": "Moteur de rendu"
+     },
++    "settings.display.backend_auto": {
++      "en": "Automatic",
++      "pt-BR": "Automático",
++      "es-419": "Automático",
++      "ja-JP": "自動",
++      "zh-CN": "自动",
++      "fr-FR": "Automatique"
++    },
+     "settings.display.backend_running": {
+       "en": "running: {0}",
+       "pt-BR": "em uso: {0}",
+@@ -958,7 +966,7 @@
+     },
+     "settings.audio.spu": {
+       "en": "SPU",
+-      "pt-BR": "SPU",
++      "pt-BR": "Áudio sintetizado (SPU)",
+       "es-419": "SPU",
+       "ja-JP": "SPU",
+       "zh-CN": "SPU",
+@@ -974,12 +982,44 @@
+     },
+     "settings.audio.xa": {
+       "en": "XA",
+-      "pt-BR": "XA",
++      "pt-BR": "Áudio de CD (XA)",
+       "es-419": "XA",
+       "ja-JP": "XA",
+       "zh-CN": "XA",
+       "fr-FR": "XA"
+     },
++    "settings.audio.device": {
++      "en": "Audio output",
++      "pt-BR": "Saída de áudio",
++      "es-419": "Salida de audio",
++      "ja-JP": "オーディオ出力",
++      "zh-CN": "音频输出",
++      "fr-FR": "Sortie audio"
++    },
++    "settings.audio.device_default": {
++      "en": "System default",
++      "pt-BR": "Padrão do sistema",
++      "es-419": "Predeterminada del sistema",
++      "ja-JP": "システムの既定",
++      "zh-CN": "系统默认",
++      "fr-FR": "Périphérique système par défaut"
++    },
++    "settings.audio.device_running": {
++      "en": "OpenAL Soft: {0}",
++      "pt-BR": "OpenAL Soft: {0}",
++      "es-419": "OpenAL Soft: {0}",
++      "ja-JP": "OpenAL Soft：{0}",
++      "zh-CN": "OpenAL Soft：{0}",
++      "fr-FR": "OpenAL Soft : {0}"
++    },
++    "settings.audio.device_inactive": {
++      "en": "No active audio output",
++      "pt-BR": "Nenhuma saída de áudio ativa",
++      "es-419": "No hay una salida de audio activa",
++      "ja-JP": "有効なオーディオ出力がありません",
++      "zh-CN": "没有启用的音频输出",
++      "fr-FR": "Aucune sortie audio active"
++    },
+     "settings.audio.xa_hint": {
+       "en": "Streamed audio from the disc",
+       "pt-BR": "Áudio transmitido direto do disco",
+@@ -1012,7 +1052,7 @@
+     },
+     "settings.input.kind.digital": {
+       "en": "Digital Pad",
+-      "pt-BR": "Digital Pad",
++      "pt-BR": "Controle digital",
+       "es-419": "Digital Pad",
+       "ja-jp": "デジタルパッド"
+     },
+@@ -1051,40 +1091,64 @@
+       "fr-FR": "Manette"
+     },
+     "settings.input.mouse": {
+-      "en": "Mouse"
++      "en": "Mouse",
++      "pt-BR": "Mouse",
++      "es-419": "Mouse"
+     },
+     "settings.input.mouse.enable": {
+-      "en": "Mouse look"
++      "en": "Mouse look",
++      "pt-BR": "Olhar com o mouse",
++      "es-419": "Mirar con el mouse"
+     },
+     "settings.input.mouse.turn": {
+-      "en": "Turn sensitivity"
++      "en": "Turn sensitivity",
++      "pt-BR": "Sensibilidade horizontal",
++      "es-419": "Sensibilidad horizontal"
+     },
+     "settings.input.mouse.look": {
+-      "en": "Look sensitivity"
++      "en": "Look sensitivity",
++      "pt-BR": "Sensibilidade vertical",
++      "es-419": "Sensibilidad vertical"
+     },
+     "settings.input.mouse.invert": {
+-      "en": "Invert look Y"
++      "en": "Invert look Y",
++      "pt-BR": "Inverter movimento vertical",
++      "es-419": "Invertir movimiento vertical"
+     },
+     "settings.input.mouse.left": {
+-      "en": "Left button"
++      "en": "Left button",
++      "pt-BR": "Botão esquerdo",
++      "es-419": "Botón izquierdo"
+     },
+     "settings.input.mouse.right": {
+-      "en": "Right button"
++      "en": "Right button",
++      "pt-BR": "Botão direito",
++      "es-419": "Botón derecho"
+     },
+     "settings.input.mouse.middle": {
+-      "en": "Middle button"
++      "en": "Middle button",
++      "pt-BR": "Botão do meio",
++      "es-419": "Botón central"
+     },
+     "settings.input.mouse.note": {
+-      "en": "Escape captures the pointer and releases it. Dialog and opening a door keep it. Buttons act only while it is captured."
++      "en": "Escape captures and releases the pointer. Buttons act only while it is captured.",
++      "pt-BR": "Escape captura e libera o ponteiro. Os botões funcionam apenas enquanto o ponteiro está capturado.",
++      "es-419": "Escape captura y libera el puntero. Los botones funcionan solo mientras el puntero está capturado."
+     },
+     "settings.input.mouse.captured": {
+-      "en": "The pointer is captured."
++      "en": "The pointer is captured.",
++      "pt-BR": "O ponteiro está capturado.",
++      "es-419": "El puntero está capturado."
+     },
+     "settings.input.mouse.free": {
+-      "en": "The pointer is free."
++      "en": "The pointer is free.",
++      "pt-BR": "O ponteiro está livre.",
++      "es-419": "El puntero está libre."
+     },
+     "settings.input.mouse.none": {
+-      "en": "No mouse is attached."
++      "en": "No mouse is attached.",
++      "pt-BR": "Nenhum mouse conectado.",
++      "es-419": "No hay ningún mouse conectado."
+     },
+     "settings.input.device": {
+       "en": "Controller",
+@@ -1212,10 +1276,14 @@
+       "fr-FR": "Le stick gauche est la croix. Le stick droit est inutilisé."
+     },
+     "settings.input.profile.hint.menu.keys": {
+-      "en": "Up, Down, Left, and Right move through menus, including planning."
++      "en": "Up, Down, Left, and Right move through menus, including planning.",
++      "pt-BR": "Cima, baixo, esquerda e direita navegam pelos menus, incluindo o planejamento.",
++      "es-419": "Arriba, abajo, izquierda y derecha recorren los menús, incluida la planificación."
+     },
+     "settings.input.profile.hint.walk.keys": {
+-      "en": "Up and Down move. L1 and R1 strafe. Left and Right turn."
++      "en": "Up and Down move. L1 and R1 strafe. Left and Right turn.",
++      "pt-BR": "Cima e baixo movem o personagem. L1 e R1 movem para os lados. Esquerda e direita giram.",
++      "es-419": "Arriba y abajo mueven al personaje. L1 y R1 lo desplazan lateralmente. Izquierda y derecha giran."
+     },
+     "settings.input.profile.hint.walk": {
+       "en": "Left stick moves and strafes. Right stick turns and looks.",
+@@ -1251,7 +1319,7 @@
+     },
+     "settings.paths.memory_cards": {
+       "en": "Memory cards",
+-      "pt-BR": "Memory cards",
++      "pt-BR": "Cartões de memória",
+       "es-419": "Memory cards",
+       "ja-JP": "メモリーカード",
+       "zh-CN": "虚拟记忆卡",
+@@ -1259,7 +1327,7 @@
+     },
+     "settings.paths.card_a": {
+       "en": "Card A",
+-      "pt-BR": "Card A",
++      "pt-BR": "Cartão A",
+       "es-419": "Card A",
+       "ja-JP": "カードA",
+       "zh-CN": "记忆卡A",
+@@ -1267,7 +1335,7 @@
+     },
+     "settings.paths.card_b": {
+       "en": "Card B",
+-      "pt-BR": "Card B",
++      "pt-BR": "Cartão B",
+       "es-419": "Card B",
+       "ja-JP": "カードB",
+       "zh-CN": "记忆卡B",
+@@ -1424,4 +1492,4 @@
+       "ja-jp": "アナログスティック"
+     }
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/RecompOne.Runtime/Host/Window/Settings/Sections/AudioSettingsSection.cs b/RecompOne.Runtime/Host/Window/Settings/Sections/AudioSettingsSection.cs
+index 099bd20..e8ee9a6 100644
+--- a/RecompOne.Runtime/Host/Window/Settings/Sections/AudioSettingsSection.cs
++++ b/RecompOne.Runtime/Host/Window/Settings/Sections/AudioSettingsSection.cs
+@@ -22,6 +22,7 @@ internal sealed class AudioSettingsSection : ISettingsSection
+     public void Draw()
+     {
+         var game = ConfigManager.Game;
++        DrawOutputDevice(game);
+ 
+         var volume = game.MasterVolume;
+         if (ImGui.SliderFloat(Localization.T("settings.audio.master"), ref volume, 0f, 1f, "%.2f"))
+@@ -61,4 +62,37 @@ internal sealed class AudioSettingsSection : ISettingsSection
+             ConfigManager.SaveGame();
+         }
+     }
+-}
+\ No newline at end of file
++
++    private static void DrawOutputDevice(GameConfig game)
++    {
++        var systemDefault = Localization.T("settings.audio.device_default");
++        var chosen = game.AudioDevice ?? "";
++        if (ImGui.BeginCombo(Localization.T("settings.audio.device"),
++                chosen.Length == 0 ? systemDefault : chosen))
++        {
++            if (ImGui.Selectable(systemDefault + "##default", chosen.Length == 0))
++                SelectOutputDevice(game, "");
++
++            for (var i = 0; i < Audio.PlaybackDevices.Count; i++)
++            {
++                var device = Audio.PlaybackDevices[i];
++                if (ImGui.Selectable($"{device}##device{i}", device == chosen))
++                    SelectOutputDevice(game, device);
++            }
++            ImGui.EndCombo();
++        }
++
++        ImGuiEx.TextDisabled(Audio.ActiveDevice is { Length: > 0 } active
++            ? Localization.T("settings.audio.device_running", active)
++            : Localization.T("settings.audio.device_inactive"));
++        ImGui.Separator();
++    }
++
++    private static void SelectOutputDevice(GameConfig game, string device)
++    {
++        if (game.AudioDevice == device) return;
++        game.AudioDevice = device;
++        ConfigManager.SaveGame();
++        NoticePopup.Show(Localization.T("common.restart_required"));
++    }
++}
+diff --git a/RecompOne.Runtime/Host/Window/Settings/Sections/DisplaySettingsSection.cs b/RecompOne.Runtime/Host/Window/Settings/Sections/DisplaySettingsSection.cs
+index 8bf610f..4e43950 100644
+--- a/RecompOne.Runtime/Host/Window/Settings/Sections/DisplaySettingsSection.cs
++++ b/RecompOne.Runtime/Host/Window/Settings/Sections/DisplaySettingsSection.cs
+@@ -68,14 +68,22 @@ internal sealed class DisplaySettingsSection : ISettingsSection
+ 
+         var index = Array.IndexOf(Backends, ConfigManager.View.GpuBackend);
+         if (index < 0) index = 0;
+-        if (ImGui.Combo(Localization.T("settings.display.backend"), ref index, Backends, Backends.Length))
++        var labels = new[]
++        {
++            Localization.T("settings.display.backend_auto"),
++            "OpenGL 4.5",
++            "OpenGL 3.3",
++            "OpenGL 2.1"
++        };
++        if (ImGui.Combo(Localization.T("settings.display.backend"), ref index, labels, labels.Length))
+         {
+             ConfigManager.View.GpuBackend = Backends[index];
+             ConfigManager.SaveView(PanelManager.Panels);
+             NoticePopup.Show(Localization.T("common.restart_required"));
+         }
+ 
+-        ImGui.TextDisabled(Localization.T("settings.display.backend_running", Hle.GpuBackendFactory.Selected));
++        ImGui.TextDisabled(Localization.T("settings.display.backend_running",
++            labels[(int)Hle.GpuBackendFactory.Selected]));
+ 
+         // Upstream draws a frame-rate slider and a PGXP block here; this port draws
+         // neither, and a future merge should not take them back.

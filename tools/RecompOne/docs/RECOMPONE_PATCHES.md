@@ -1,5 +1,24 @@
 # The port's changes to RecompOne, one by one
 
+## Kagero HD Millennia additions
+
+**0112 — Output device settings.** `GameConfig.AudioDevice` stores an OpenAL
+playback device name; an empty value follows the system default. `Host.Audio`
+reads the double-NUL device list through `alcGetString`, opens the configured
+device and context, and retries the default when that fails. The Audio page
+shows both the saved selection and the device actually opened. Selection is
+persisted immediately and takes effect on restart; this is not hotplug support.
+The Display page keeps the existing backend identifiers and uses explicit
+OpenGL names in the selector and active-backend label. Common settings and
+mouse hints now have Brazilian Portuguese strings.
+
+Measured on Windows with OpenAL Soft: default output, selected Realtek output,
+missing-device fallback, and settings migration/save/reload. See the game
+repository's `docs/KAGERO-HD-ROADMAP.md` for the validation limits. The diff is
+`patches/0112-output-device-settings.patch`.
+
+## Inherited record
+
 This record moved here from Verdite2 (`Voicedrew11/verdite2`) on 2026-10-02, so
 that every game taking this fork has the record its source cites. In a game
 repository it is `tools/RecompOne/docs/RECOMPONE_PATCHES.md`, and the diffs are
