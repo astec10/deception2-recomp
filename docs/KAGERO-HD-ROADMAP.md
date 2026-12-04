@@ -132,7 +132,7 @@ jogável em Linux. Detalhes e comandos em [PACKAGING.md](PACKAGING.md).
   rejeição de relatórios locais de diagnóstico e falhas no conteúdo distribuído.
 - A publicação autossuficiente Windows compilou com os quatro avisos já
   existentes. O manifesto passa a incluir `Diagnostics.cs`: 50 arquivos de
-  fontes e configuração, sujeito também à conferência do pacote em CI.
+  fontes e configuração, conferidos também nos dois pacotes em CI.
 - O relato de imagem pixelada motivou três controles de vídeo: cor em 24 bits,
   suavização de texturas ampliadas e suavização de vídeos. Começam ativados e
   podem ser desligados individualmente. A interpolação das texturas exige
@@ -145,12 +145,29 @@ jogável em Linux. Detalhes e comandos em [PACKAGING.md](PACKAGING.md).
 - A saída de áudio abriu em 48 kHz. Houve uma fila esvaziada e um reinício durante
   a inicialização; a última amostra registrou zero novos eventos. Isso é uma
   observação do trecho testado, não uma garantia de áudio sem interrupções.
+- Reinícios em OpenGL 3.3 e 2.1 reutilizaram a compilação, entregando a execução
+  à entrada do jogo em 1,32 s e 1,28 s após instalar o relógio do launcher.
+  Ambos chegaram à apresentação contínua, sem relatório de falha, com cerca de
+  30 quadros/s na última amostra. A preferência de áudio inexistente retornou
+  ao dispositivo padrão, que o relatório identificou corretamente. Em 2.1, o
+  relatório indicou que a suavização de texturas não é suportada.
+- [CI remoto #3](https://github.com/astec10/deception2-recomp/actions/runs/47427155699)
+  aprovado para `ad43bb745`: 22 estágios GLSL e 15 programas verificados com
+  glslang; nove testes de diagnósticos e nove de empacotamento em cada sistema;
+  ZIP e instalador Windows e AppImage Linux produzidos. Os pacotes carregam
+  `0.0.0+8128e90ce`, o commit de integração do PR usado pelo Actions.
+- O ZIP Windows desse CI foi baixado, conferido pelo SHA-256 do artefato,
+  extraído e novamente validado localmente: 50 arquivos de fontes/configuração,
+  sem disco, saves, DLL do jogo gerada ou relatórios locais. Os bytes de todos
+  os arquivos extraídos correspondem ao ZIP. Isso não é teste de instalação.
 
 Os detalhes e limites estão em [DIAGNOSTICS.md](DIAGNOSTICS.md) e
 [IMAGE-QUALITY.md](IMAGE-QUALITY.md). Filtragem não reconstrói arte HD nem remove
 todo padrão gravado nas texturas. A comparação visual da mesma tela e a audição
 continuam pendentes; os testes automatizados não as substituem. Também não foram
 provocados travamentos reais do jogo para testar o watchdog de ponta a ponta.
+O aviso herdado de falha ao anexar o hook `PrimHeap` permanece nos testes de
+inicialização; a opção de paredes mais detalhadas ainda exige validação própria.
 O próximo item numerado é cópia e recuperação de saves (etapa 7).
 
 ## Compatibilidade preservada durante a identificação do fork
