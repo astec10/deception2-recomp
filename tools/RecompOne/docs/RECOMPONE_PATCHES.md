@@ -26,6 +26,26 @@ callers that do not set a profile. The Kagero fork sets `deception2` before
 runtime startup while keeping its own desktop app id. See
 `patches/0113-game-compatibility-id.patch` and the game's roadmap for validation.
 
+**0114 — Expose the actual audio state to diagnostics.** `AudioStats.OutputDevice`
+returns the device opened by OpenAL, including a fallback from an unavailable
+saved preference. `AudioStats.MixerRunning` reads the mixer thread's liveness,
+so a stopped mixer is not reported as running merely because initialization
+succeeded. These read-only properties do not change mixing or buffering.
+The diff is `patches/0114-audio-diagnostic-state.patch`.
+
+**0115 — Optional magnification filters for textures and RGB24 video.**
+`GteDepth.BilinearTextures` enables four decoded colour samples for magnified
+primitives with known bounds in the core GL shader. The centre texel still
+decides transparency and STP; transparent neighbours contribute no colour.
+Sprites provide their bounds when they do not wrap a texture page. Existing
+anisotropy/mipmaps continue handling minification. The GL 2.1 primitive shader
+does not implement this filter, and `BilinearTexturesSupported` exposes that.
+`GteDepth.SmoothMovies` interpolates RGB24 pixels after byte decoding, clamped
+to the display rectangle, in both the GLSL 330 and 120 presentation shaders.
+Both flags default off for existing consumers. The Kagero fork enables them
+and the existing `TrueColor` flag through reversible display preferences.
+See `patches/0115-image-magnification.patch` and the game's image-quality guide.
+
 ## Inherited record
 
 This record moved here from Verdite2 (`Voicedrew11/verdite2`) on 2026-10-02, so

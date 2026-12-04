@@ -24,7 +24,7 @@ public static class GteTexRect
     }
 
     /// <summary>Set while a texture filter is on.</summary>
-    public static bool Active => GteDepth.Anisotropy > 1 || GteDepth.Mipmaps;
+    public static bool Active => GteDepth.Anisotropy > 1 || GteDepth.Mipmaps || GteDepth.BilinearTextures;
 
     static Rec[]? _recs;
     static Rec _discard;

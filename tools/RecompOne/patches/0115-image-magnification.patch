@@ -1,0 +1,212 @@
+diff --git a/RecompOne.Runtime/Gpu/Backends/Common/GlCore.cs b/RecompOne.Runtime/Gpu/Backends/Common/GlCore.cs
+index dbc8eed..d1342b2 100644
+--- a/RecompOne.Runtime/Gpu/Backends/Common/GlCore.cs
++++ b/RecompOne.Runtime/Gpu/Backends/Common/GlCore.cs
+@@ -164,6 +164,7 @@ public sealed partial class GlCore : IGpuBackend
+     int _uTexWindow, _uBlend, _uBlendOpaque, _uSetMask, _uCheckMask, _uPosBias, _uFbInv;
+     int _uTrueColor;
+     int _uAniso;
++    int _uBilinear, _uPresent24Smooth;
+     int _uFluidN;
+     readonly int[] _uFluidRect = new int[8];
+     readonly int[] _uFluidOff = new int[8];
+@@ -224,6 +225,8 @@ public sealed partial class GlCore : IGpuBackend
+         _uFbInv = _gl.GetUniformLocation(_progPrim, "uFbInv");
+         _uTrueColor = _gl.GetUniformLocation(_progPrim, "uTrueColor");
+         _uAniso = _gl.GetUniformLocation(_progPrim, "uAniso");
++        _uBilinear = _gl.GetUniformLocation(_progPrim, "uBilinear");
++        GteDepth.BilinearTexturesSupported = _uBilinear >= 0;
+         _uMipOn = _gl.GetUniformLocation(_progPrim, "uMipOn");
+         _uPlainZ = _gl.GetUniformLocation(_progPrim, "uPlainZ");
+         _uFluidN = _gl.GetUniformLocation(_progPrim, "uFluidN");
+@@ -480,6 +483,7 @@ public sealed partial class GlCore : IGpuBackend
+ 
+         _uPresent24Origin = _gl.GetUniformLocation(_progPresent24, "uOrigin");
+         _uPresent24Size = _gl.GetUniformLocation(_progPresent24, "uSize");
++        _uPresent24Smooth = _gl.GetUniformLocation(_progPresent24, "uSmooth");
+         _gl.UseProgram(_progPresent24);
+         _gl.Uniform1(_gl.GetUniformLocation(_progPresent24, "uVram"), 0);
+         SetScaleUniform(_progPresent24);
+@@ -1262,6 +1266,17 @@ public sealed partial class GlCore : IGpuBackend
+         var b = new HleVertex { X = r.X + r.W, Y = r.Y, R = r.R, G = r.G, B = r.B, U = (short)(r.U + r.W), V = r.V };
+         var c = new HleVertex { X = r.X, Y = r.Y + r.H, R = r.R, G = r.G, B = r.B, U = r.U, V = (short)(r.V + r.H) };
+         var d = new HleVertex { X = r.X + r.W, Y = r.Y + r.H, R = r.R, G = r.G, B = r.B, U = (short)(r.U + r.W), V = (short)(r.V + r.H) };
++        // 0115. Sprites need bounds too: a neighbouring texel may be unrelated
++        // atlas art. Wrapped rectangles keep the original point sampling.
++        if (GteDepth.BilinearTextures && _vboTex != 0 && f.Textured && !f.UseImage
++            && r.U >= 0 && r.V >= 0 && r.W > 0 && r.H > 0 && r.U + r.W <= 256 && r.V + r.H <= 256)
++        {
++            if (_texFilled < _count) Array.Clear(_texs, _texFilled, _count - _texFilled);
++            uint rect = (uint)(byte)r.U | (uint)(byte)r.V << 8 | (uint)(r.U + r.W - 1) << 16 | (uint)(r.V + r.H - 1) << 24;
++            var bounds = new GlTex { Rect = rect, Entry = 0x80000000u };
++            for (int i = 0; i < 6; i++) _texs[_count + i] = bounds;
++            _texFilled = _count + 6;
++        }
+         _verts[_count++] = V(a, f, false); _verts[_count++] = V(b, f, false); _verts[_count++] = V(c, f, false);
+         _verts[_count++] = V(b, f, false); _verts[_count++] = V(d, f, false); _verts[_count++] = V(c, f, false);
+         if (hud)
+@@ -2035,6 +2050,7 @@ public sealed partial class GlCore : IGpuBackend
+         // anisotropy rebuilds nothing.
+         GteDepth.AnisotropyLive = _uAniso >= 0;
+         if (_uAniso >= 0) _gl.Uniform1(_uAniso, (float)GteDepth.Anisotropy);
++        if (_uBilinear >= 0) _gl.Uniform1(_uBilinear, GteDepth.BilinearTextures ? 1f : 0f);
+         if (_uMipOn >= 0) _gl.Uniform1(_uMipOn, GteDepth.Mipmaps && _mip != null ? 1f : 0f);
+         // 0083.
+         GteDepth.PlainDepthLive = _uPlainZ >= 0;
+@@ -2773,6 +2789,7 @@ public sealed partial class GlCore : IGpuBackend
+         {
+             _gl.Uniform2(_uPresent24Origin, (float)dispX, dispY);
+             _gl.Uniform2(_uPresent24Size, (float)w, h);
++            _gl.Uniform1(_uPresent24Smooth, GteDepth.SmoothMovies ? 1f : 0f);
+         }
+         else if (src != null)
+         {
+diff --git a/RecompOne.Runtime/Gpu/Backends/Common/GlShaders.cs b/RecompOne.Runtime/Gpu/Backends/Common/GlShaders.cs
+index 2b1233e..e1f5d98 100644
+--- a/RecompOne.Runtime/Gpu/Backends/Common/GlShaders.cs
++++ b/RecompOne.Runtime/Gpu/Backends/Common/GlShaders.cs
+@@ -143,6 +143,7 @@ internal static class GlShaders
+         uniform vec2 uOrigin;
+         uniform vec2 uSize;
+         uniform int uScale;
++        uniform float uSmooth;
+         out vec4 oColor;
+ 
+         int u5(float f) { return int(floor(f * 31.0 + 0.5)); }
+@@ -154,13 +155,22 @@ internal static class GlShaders
+             int t = texel16(b >> 1);
+             return (b & 1) == 0 ? (t & 0xff) : ((t >> 8) & 0xff);
+         }
++        vec3 colorAt(ivec2 pixel) {
++            ivec2 p = clamp(pixel, ivec2(0), ivec2(uSize) - 1);
++            int ty = int(uOrigin.y) + p.y;
++            int base = (ty * 1024 + int(uOrigin.x)) * 2 + p.x * 3;
++            return vec3(float(byteAt(base)), float(byteAt(base + 1)), float(byteAt(base + 2))) / 255.0;
++        }
+         void main() {
+-            int px = int(floor(vUv.x * uSize.x));
+-            int py = int(floor(vUv.y * uSize.y));
+-            int ty = int(uOrigin.y) + py;
+-            int base = (ty * 1024 + int(uOrigin.x)) * 2 + px * 3;
+-            oColor = vec4(float(byteAt(base)) / 255.0, float(byteAt(base + 1)) / 255.0,
+-                          float(byteAt(base + 2)) / 255.0, 1.0);
++            // 0115. Decode before filtering: packed bytes are not RGB texels.
++            vec2 p = vUv * uSize - 0.5;
++            ivec2 lo = ivec2(floor(p));
++            vec2 f = fract(p);
++            vec3 c = colorAt(ivec2(floor(vUv * uSize)));
++            if (uSmooth > 0.5)
++                c = mix(mix(colorAt(lo), colorAt(lo + ivec2(1, 0)), f.x),
++                        mix(colorAt(lo + ivec2(0, 1)), colorAt(lo + ivec2(1, 1)), f.x), f.y);
++            oColor = vec4(c, 1.0);
+         }
+         """;
+ 
+@@ -2082,6 +2092,7 @@ internal static class GlShaders
+         uniform int   uScale;
+         uniform vec2  uPosBias;
+         uniform float uAniso;
++        uniform float uBilinear;
+         // 0060. The decoded texture atlas and its switch.
+         uniform sampler2D uMip;
+         uniform float uMipOn;
+@@ -2823,6 +2834,31 @@ internal static class GlShaders
+                 if (gPlain > 0.0) texel.rgb = mix(texel.rgb, rawTexel, gPlain);
+             }
+ 
++            // 0115. Magnification is different from an anisotropic/minification
++            // footprint. Decode four palette colours, clamp them to this
++            // primitive, and keep the centre texel's coverage and STP bit.
++            // The signed half-texel agrees with the PS1 truncation above.
++            if (uBilinear > 0.5 && gPlain < 1.0 && vRepClut == 0 && gWave.z == 0
++                    && (vTex.y & 0x80000000u) != 0u
++                    && max(length(dUVdx), length(dUVdy)) <= 1.0
++                    && !(texel.rgb == vec3(0.0) && texel.a < 0.5)) {
++                ivec2 rMin = ivec2(int(vTex.x & 255u), int((vTex.x >> 8) & 255u));
++                ivec2 rMax = ivec2(int((vTex.x >> 16) & 255u), int(vTex.x >> 24));
++                vec2 p = uv - vec2(dUVdx.x < 0.0 ? -0.5 : 0.5, dUVdy.y < 0.0 ? -0.5 : 0.5);
++                vec2 lo = floor(p), f = fract(p);
++                vec3 sum = vec3(0.0);
++                float weight = 0.0;
++                for (int i = 0; i < 4; i++) {
++                    vec2 o = vec2(i & 1, i >> 1);
++                    vec4 tap = decodeFluid(clamp(ivec2(lo + o), rMin, rMax));
++                    float w = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y);
++                    if (tap.rgb == vec3(0.0) && tap.a < 0.5) w = 0.0;
++                    sum += tap.rgb * w;
++                    weight += w;
++                }
++                if (weight > 0.0) texel.rgb = mix(texel.rgb, sum / weight, 1.0 - gPlain);
++            }
++
+             // 0078. A transparent texel is black, and stays so.
+             if (waveLight != 1.0 && !(texel.rgb == vec3(0.0) && texel.a < 0.5))
+                 texel.rgb = clamp(texel.rgb * waveLight, vec3(1.0 / 255.0), vec3(1.0));
+@@ -2879,6 +2915,7 @@ internal static class GlShaders
+         uniform vec2 uSize;
+         uniform vec2 uVramSize;
+         uniform float uScale;
++        uniform float uSmooth;
+ 
+         float u5(float f) { return floor(f * 31.0 + 0.5); }
+ 
+@@ -2895,12 +2932,20 @@ internal static class GlShaders
+             return mod(b, 2.0) < 0.5 ? mod(t, 256.0) : floor(t / 256.0);
+         }
+ 
++        vec3 colorAt(vec2 pixel) {
++            vec2 p = clamp(pixel, vec2(0.0), uSize - 1.0);
++            float ty = uOrigin.y + p.y;
++            float base = (ty * 1024.0 + uOrigin.x) * 2.0 + p.x * 3.0;
++            return vec3(byteAt(base), byteAt(base + 1.0), byteAt(base + 2.0)) / 255.0;
++        }
+         void main() {
+-            float px = floor(vUv.x * uSize.x);
+-            float py = floor(vUv.y * uSize.y);
+-            float ty = uOrigin.y + py;
+-            float base = (ty * 1024.0 + uOrigin.x) * 2.0 + px * 3.0;
+-            gl_FragColor = vec4(byteAt(base) / 255.0, byteAt(base + 1.0) / 255.0, byteAt(base + 2.0) / 255.0, 1.0);
++            vec2 p = vUv * uSize - 0.5;
++            vec2 lo = floor(p), f = fract(p);
++            vec3 c = colorAt(floor(vUv * uSize));
++            if (uSmooth > 0.5)
++                c = mix(mix(colorAt(lo), colorAt(lo + vec2(1.0, 0.0)), f.x),
++                        mix(colorAt(lo + vec2(0.0, 1.0)), colorAt(lo + vec2(1.0, 1.0)), f.x), f.y);
++            gl_FragColor = vec4(c, 1.0);
+         }
+         """;
+ 
+diff --git a/RecompOne.Runtime/Gpu/GteDepth.cs b/RecompOne.Runtime/Gpu/GteDepth.cs
+index d11fd4e..335d8d5 100644
+--- a/RecompOne.Runtime/Gpu/GteDepth.cs
++++ b/RecompOne.Runtime/Gpu/GteDepth.cs
+@@ -580,6 +580,16 @@ public static class GteDepth
+     /// </summary>
+     public static bool TrueColor;
+ 
++    /// <summary>0115. Bilinear magnification after decoding the original palette.
++    /// Requires the core GL shader and known primitive bounds; alpha and the
++    /// semi-transparency bit still come from the centre texel. Off by default.</summary>
++    public static bool BilinearTextures;
++    public static bool BilinearTexturesSupported { get; internal set; }
++
++    /// <summary>0115. Interpolate decoded RGB24 display pixels, never the packed
++    /// VRAM words. Supported by the core and legacy GL backends. Off by default.</summary>
++    public static bool SmoothMovies;
++
+     /// <summary>Nothing is recorded and every lookup misses while every consumer
+     /// is off, which is what makes this cost nothing when none of them is wanted.</summary>
+     public static bool Active => _enabled || _subpixel || _zbuffer || _ao || _ssr;
+diff --git a/RecompOne.Runtime/Gpu/GteTexRect.cs b/RecompOne.Runtime/Gpu/GteTexRect.cs
+index eb60122..01feaff 100644
+--- a/RecompOne.Runtime/Gpu/GteTexRect.cs
++++ b/RecompOne.Runtime/Gpu/GteTexRect.cs
+@@ -24,7 +24,7 @@ public static class GteTexRect
+     }
+ 
+     /// <summary>Set while a texture filter is on.</summary>
+-    public static bool Active => GteDepth.Anisotropy > 1 || GteDepth.Mipmaps;
++    public static bool Active => GteDepth.Anisotropy > 1 || GteDepth.Mipmaps || GteDepth.BilinearTextures;
+ 
+     static Rec[]? _recs;
+     static Rec _discard;

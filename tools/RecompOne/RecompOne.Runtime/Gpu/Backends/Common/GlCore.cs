@@ -164,6 +164,7 @@ public sealed partial class GlCore : IGpuBackend
     int _uTexWindow, _uBlend, _uBlendOpaque, _uSetMask, _uCheckMask, _uPosBias, _uFbInv;
     int _uTrueColor;
     int _uAniso;
+    int _uBilinear, _uPresent24Smooth;
     int _uFluidN;
     readonly int[] _uFluidRect = new int[8];
     readonly int[] _uFluidOff = new int[8];
@@ -224,6 +225,8 @@ public sealed partial class GlCore : IGpuBackend
         _uFbInv = _gl.GetUniformLocation(_progPrim, "uFbInv");
         _uTrueColor = _gl.GetUniformLocation(_progPrim, "uTrueColor");
         _uAniso = _gl.GetUniformLocation(_progPrim, "uAniso");
+        _uBilinear = _gl.GetUniformLocation(_progPrim, "uBilinear");
+        GteDepth.BilinearTexturesSupported = _uBilinear >= 0;
         _uMipOn = _gl.GetUniformLocation(_progPrim, "uMipOn");
         _uPlainZ = _gl.GetUniformLocation(_progPrim, "uPlainZ");
         _uFluidN = _gl.GetUniformLocation(_progPrim, "uFluidN");
@@ -480,6 +483,7 @@ public sealed partial class GlCore : IGpuBackend
 
         _uPresent24Origin = _gl.GetUniformLocation(_progPresent24, "uOrigin");
         _uPresent24Size = _gl.GetUniformLocation(_progPresent24, "uSize");
+        _uPresent24Smooth = _gl.GetUniformLocation(_progPresent24, "uSmooth");
         _gl.UseProgram(_progPresent24);
         _gl.Uniform1(_gl.GetUniformLocation(_progPresent24, "uVram"), 0);
         SetScaleUniform(_progPresent24);
@@ -1262,6 +1266,17 @@ public sealed partial class GlCore : IGpuBackend
         var b = new HleVertex { X = r.X + r.W, Y = r.Y, R = r.R, G = r.G, B = r.B, U = (short)(r.U + r.W), V = r.V };
         var c = new HleVertex { X = r.X, Y = r.Y + r.H, R = r.R, G = r.G, B = r.B, U = r.U, V = (short)(r.V + r.H) };
         var d = new HleVertex { X = r.X + r.W, Y = r.Y + r.H, R = r.R, G = r.G, B = r.B, U = (short)(r.U + r.W), V = (short)(r.V + r.H) };
+        // 0115. Sprites need bounds too: a neighbouring texel may be unrelated
+        // atlas art. Wrapped rectangles keep the original point sampling.
+        if (GteDepth.BilinearTextures && _vboTex != 0 && f.Textured && !f.UseImage
+            && r.U >= 0 && r.V >= 0 && r.W > 0 && r.H > 0 && r.U + r.W <= 256 && r.V + r.H <= 256)
+        {
+            if (_texFilled < _count) Array.Clear(_texs, _texFilled, _count - _texFilled);
+            uint rect = (uint)(byte)r.U | (uint)(byte)r.V << 8 | (uint)(r.U + r.W - 1) << 16 | (uint)(r.V + r.H - 1) << 24;
+            var bounds = new GlTex { Rect = rect, Entry = 0x80000000u };
+            for (int i = 0; i < 6; i++) _texs[_count + i] = bounds;
+            _texFilled = _count + 6;
+        }
         _verts[_count++] = V(a, f, false); _verts[_count++] = V(b, f, false); _verts[_count++] = V(c, f, false);
         _verts[_count++] = V(b, f, false); _verts[_count++] = V(d, f, false); _verts[_count++] = V(c, f, false);
         if (hud)
@@ -2035,6 +2050,7 @@ public sealed partial class GlCore : IGpuBackend
         // anisotropy rebuilds nothing.
         GteDepth.AnisotropyLive = _uAniso >= 0;
         if (_uAniso >= 0) _gl.Uniform1(_uAniso, (float)GteDepth.Anisotropy);
+        if (_uBilinear >= 0) _gl.Uniform1(_uBilinear, GteDepth.BilinearTextures ? 1f : 0f);
         if (_uMipOn >= 0) _gl.Uniform1(_uMipOn, GteDepth.Mipmaps && _mip != null ? 1f : 0f);
         // 0083.
         GteDepth.PlainDepthLive = _uPlainZ >= 0;
@@ -2773,6 +2789,7 @@ public sealed partial class GlCore : IGpuBackend
         {
             _gl.Uniform2(_uPresent24Origin, (float)dispX, dispY);
             _gl.Uniform2(_uPresent24Size, (float)w, h);
+            _gl.Uniform1(_uPresent24Smooth, GteDepth.SmoothMovies ? 1f : 0f);
         }
         else if (src != null)
         {

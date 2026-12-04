@@ -10,6 +10,9 @@ public static class AudioStats
     public static long Underruns, Stalls;
     public static int DeviceRate;
     public static string Resampler = "default";
+    // 0114. Diagnostics read the opened output, not the saved preference.
+    public static string? OutputDevice => Audio.ActiveDevice;
+    public static bool MixerRunning => Audio.MixerRunning;
 }
 
 internal static unsafe class Audio
@@ -38,6 +41,7 @@ internal static unsafe class Audio
 
     public static IReadOnlyList<string> PlaybackDevices { get; private set; } = [];
     public static string? ActiveDevice { get; private set; }
+    internal static bool MixerRunning => _mixerThread?.IsAlive == true;
 
     public static void Initialize()
     {
