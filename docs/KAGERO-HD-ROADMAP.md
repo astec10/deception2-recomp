@@ -1,6 +1,6 @@
 # Kagero HD Millennia — ordem de implementação
 
-Atualizado em 03/12/2026. Fork de `dannyowelch/deception2-recomp`, baseado no
+Atualizado em 04/12/2026. Fork de `dannyowelch/deception2-recomp`, baseado no
 commit `fca035979`. Desenvolvimento em `astec10/deception2-recomp`, branch
 `kagero-hd/integration`.
 
@@ -25,7 +25,7 @@ contêm código e configuração; a compilação do jogo usa o disco do jogador.
 
 | Ordem | Melhoria | Dificuldade | Dependência ou principal cuidado |
 |---|---|---|---|
-| 5 | Automatizar builds e validações em Windows e Linux | Média | Ampliar o CI existente e validar os pacotes do fork. |
+| 5 | Automatizar builds e validações em Windows e Linux | Média | Implementado o CI com ZIP/instalador Windows e AppImage Linux. Validação local aprovada; execução remota em verificação. |
 | 6 | Diagnóstico de desempenho e relatório de falhas | Média | Medir CPU, GPU, áudio e tempos de carregamento. |
 | 7 | Melhorar cópias e recuperação de saves | Média | Aproveitar o mecanismo existente e validar recuperação. |
 | 8 | Perfis de teclado, mouse e controle | Média | Preservar os perfis diferentes de caminhada e menus. |
@@ -83,6 +83,23 @@ contêm código e configuração; a compilação do jogo usa o disco do jogador.
 As verificações locais acima não representam CI remoto, teste de instalador,
 execução em Linux ou publicação de uma versão. A arte do ícone permanece a do
 upstream. Não há suporte implementado a Vulkan ou Direct3D nesta etapa.
+
+## Validação da etapa 5
+
+- Workflow `ci` ampliado para Windows e Linux; Actions ativado no fork.
+- Nove testes de regressão das regras de empacotamento passaram localmente.
+- ZIP Windows autossuficiente compilado e conferido: versão `0.1.1`, base
+  `91af87e3c`, manifesto com 49 arquivos, conteúdo do ZIP igual ao diretório
+  validado, sem disco, saves ou DLL gerada do jogo.
+- O launcher do pacote reconheceu e ignorou uma fonte C# fora do manifesto,
+  usando um diretório temporário de dados. Essa verificação não executa o jogo.
+- Inno Setup não está instalado localmente. O CI exige a geração do instalador;
+  os resultados remotos de Windows e Linux ainda estão em verificação.
+
+Os pacotes de teste ficam nos artefatos do Actions por 14 dias. A geração e a
+inspeção dos pacotes não comprovam instalação/desinstalação nem uma campanha
+jogável em Linux. Detalhes e comandos em [PACKAGING.md](PACKAGING.md).
+O próximo item da lista é o diagnóstico de desempenho e falhas (etapa 6).
 
 ## Compatibilidade preservada durante a identificação do fork
 

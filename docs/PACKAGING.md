@@ -27,6 +27,50 @@ commit in the informational version. The inherited baseline is `v0.1.1`;
 these changes do not create or publish a release. See
 [KAGERO-HD-ROADMAP.md](KAGERO-HD-ROADMAP.md) for validation.
 
+### Automated package checks
+
+`.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and manual
+dispatches. Its package matrix builds the Windows x64 ZIP and Inno Setup
+installer, and the Linux x86_64 AppImage. Both use the regular packaging scripts,
+a clean checkout without a disc, .NET 10, the reachable release tag and the
+checkout's commit. The launcher project builds its RecompOne project references;
+the disc-dependent `Deception.csproj` is deliberately not built.
+
+`scripts/verify_package.py` checks the exact content manifest, Kagero sources and
+configuration, required runtime files, .NET 10, disabled QuickJit, four licenses,
+version/commit metadata and platform entry points. It rejects disc images,
+player saves/settings, the generated game DLL and inherited King's Field
+configuration. The Windows ZIP must match every validated file byte for byte.
+The Linux check runs on files extracted from the actual AppImage. Nine regression
+tests exercise these guards with synthetic fixtures on both runners. GLSL lint
+and compilation run in a separate job.
+
+`scripts/check_launcher_payload.py` plants an unlisted C# source in the package
+and checks the launcher's startup report to prove it is ignored. It isolates
+player data, disables update checks, removes the planted file and stops its
+process after at most 15 seconds. Graphics initialization can fail on a runner;
+this check requires only the earlier payload report. It does not validate a
+playable game, video/audio output or an install/uninstall cycle.
+
+Successful jobs retain the ZIP/installer or AppImage as Actions artifacts for
+14 days. JSON validation reports and launcher logs are uploaded even if a later
+step fails. CI has read-only repository permissions and does not publish a
+release; the separate `release.yml` remains responsible for releases.
+
+For a local Windows package, with Python 3.11 or later and .NET 10 on PATH:
+
+```powershell
+./packaging/windows/build-windows.ps1
+$v = (Get-Content dist/win-x64/version.txt).Trim()
+$commit = git rev-parse --short=9 HEAD
+python scripts/verify_package.py dist/win-x64 --platform windows --version $v --commit $commit --zip "dist/KageroHDMillennia-$v-win-x64.zip"
+python scripts/check_launcher_payload.py dist/win-x64 --platform windows --scratch dist/payload-check --log dist/payload-windows.log
+```
+
+Inno Setup must be on PATH to build the installer locally; CI requires it.
+`python scripts/verify_package.py --source-only` is for a clean checkout and
+intentionally fails if local `generated/` or disc files are present.
+
 The following historical material predates this fork and includes King's Field
 and upstream names. The launcher record and `package.env` are authoritative.
 
