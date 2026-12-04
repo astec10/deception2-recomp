@@ -54,6 +54,7 @@ public static class Launcher
             // which an installed build cannot write to, or in whatever directory a
             // shortcut happened to start us in.
             Paths.Prepare();
+            LaunchDiagnostics.Install();
             Payload.Report();
 
             Runtime.DiscValidator = DiscCheck.Validate;
@@ -61,7 +62,9 @@ public static class Launcher
             // Before the window is made: on Wayland the app id is how the
             // compositor finds this entry, and so the icon.
             Runtime.AppId = game.AppId;
-            Runtime.Initialize($"{game.Name} {Ver.Number}");
+            Runtime.CompatibilityId = game.CompatibilityId ?? game.AppId;
+            using (LaunchDiagnostics.Measure("runtime-initialize"))
+                Runtime.Initialize($"{game.Title} {Ver.Number}");
             Localization.Merge(game.Fill(BuildProgressPopup.Strings));
             Localization.Merge(game.Fill(UpdateBadge.Strings));
 
@@ -105,11 +108,14 @@ public static class Launcher
             // anything DiscValidator rejects, saves the accepted path, and pumps the
             // window while it waits. A player who has already chosen, or who passed
             // a valid image, passes straight through.
-            Runtime.WaitForValidDisc();
+            using (LaunchDiagnostics.Measure("disc-selection"))
+                Runtime.WaitForValidDisc();
 
             var discPath = Runtime.CdPath;
 
-            var gameDll = Path.Combine(Paths.Builds, BuildKey.Compute(discPath), game.GameAssembly + ".dll");
+            string gameDll;
+            using (LaunchDiagnostics.Measure("build-key"))
+                gameDll = Path.Combine(Paths.Builds, BuildKey.Compute(discPath), game.GameAssembly + ".dll");
             KeepPreviousBuild(gameDll);
 
             // The first-run setup, shown while the game builds when there is a build
@@ -122,12 +128,14 @@ public static class Launcher
             if (!File.Exists(gameDll)) BuildGame(discPath, gameDll, setup);
             else
             {
+                LaunchDiagnostics.Mark("build-cache-hit");
                 Console.WriteLine($"{Tag} cache hit {gameDll}");
                 try { File.AppendAllText(Path.Combine(Paths.Data, "launch-log.txt"), $"{Tag} cache hit {gameDll}{Environment.NewLine}"); } catch { }
                 if (setup is not null) RunSetup(new OnboardingPopup(setup, game.Name, inGame: false));
             }
 
-            Play(gameDll, discPath);
+            LaunchDiagnostics.Mark("game-entry");
+            return Play(gameDll, discPath);
         }
         catch (Exception e)
         {
@@ -135,11 +143,11 @@ public static class Launcher
             // the console is the last resort. A failure inside BuildGame is reported
             // in the popup and never reaches here.
             Console.Error.WriteLine($"[{game.Name} {Ver.Full}] {e}");
+            LaunchDiagnostics.Failure(e, "launcher");
             try { File.WriteAllText(Path.Combine(Paths.Data, "launch-error.txt"), e.ToString()); } catch { }
             return 1;
         }
 
-        return 0;
     }
 
     /// <summary>
@@ -239,13 +247,15 @@ public static class Launcher
                 popup.Status = "verdite.build.translating";
                 popup.Step = 1;
                 var clock = System.Diagnostics.Stopwatch.StartNew();
-                Recompile.Run(discPath, generated);
+                using (LaunchDiagnostics.Measure("recompile"))
+                    Recompile.Run(discPath, generated);
                 var recompile = clock.Elapsed;
 
                 popup.Status = "verdite.build.compiling";
                 popup.Step = 2;
                 clock.Restart();
-                GameCompile.Run(generated, gameDll);
+                using (LaunchDiagnostics.Measure("compile"))
+                    GameCompile.Run(generated, gameDll);
                 var compile = clock.Elapsed;
 
                 // Both durations, and the cache the next launch looks for. Printed
@@ -262,6 +272,7 @@ public static class Launcher
             }
             catch (Exception e)
             {
+                LaunchDiagnostics.Failure(e, "build");
                 log.AppendLine(e.ToString());
                 popup.Error = e.Message;
             }
@@ -317,18 +328,19 @@ public static class Launcher
     /// The image handed over is the one the build was keyed on, which is what makes
     /// the baked LBAs in that build correct for it.
     /// </summary>
-    static void Play(string gameDll, string discPath)
+    static int Play(string gameDll, string discPath)
     {
         var asm = AssemblyLoadContext.Default.LoadFromAssemblyPath(gameDll);
         var main = asm.EntryPoint
             ?? throw new InvalidOperationException($"{gameDll} has no entry point.");
 
-        try { main.Invoke(null, [new[] { discPath }]); }
+        try { return main.Invoke(null, [new[] { discPath }]) is int result ? result : 0; }
         catch (TargetInvocationException e) when (e.InnerException is not null)
         {
             // Unwrap, or every crash in the game is reported as a reflection
             // failure and the game's own report is buried a frame down.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+            throw;
         }
     }
 }

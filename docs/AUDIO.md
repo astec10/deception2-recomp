@@ -1,5 +1,20 @@
 # Audio
 
+## Kagero HD Millennia output selection
+
+The Audio settings page enumerates OpenAL playback devices and saves the
+selection as `AudioDevice` in `settings.json`. An empty value follows the
+system default. The selected device is opened on the next application launch;
+if it cannot be opened, the default is tried and the saved selection is kept.
+The page reports the device actually in use. Changing devices while playing
+and reconnecting unplugged devices are later roadmap work.
+
+The first fork stage preserves the existing stereo mix and SPU/XA gains.
+It does not separate music, effects and voices. Device selection and fallback
+were measured on Windows; perceived sound quality was not reviewed. The
+remaining sections contain inherited King's Field experiments and must not be
+assumed to describe Kagero's game events.
+
 The SPU mixer, its reverb and interpolation, XA resampling and the host output.
 Everything here is runtime code in the vendored tree (`tools/RecompOne/patches/0043`, `0044`):
 `Spu` is a hardware model, not a recompiled function, so `HookManager` cannot

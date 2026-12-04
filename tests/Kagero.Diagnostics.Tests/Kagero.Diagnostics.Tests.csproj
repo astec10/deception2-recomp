@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Deception2.Launcher/Deception2.Launcher.csproj" />
+    <Compile Include="../../Diagnostics.cs" Link="Diagnostics.cs" />
+    <Compile Include="../../GraphicsOptions.cs" Link="GraphicsOptions.cs" />
+    <Compile Include="../../tools/verdite-core/src/FrameProfiler.cs" Link="Core/FrameProfiler.cs" />
+    <Compile Include="../../tools/verdite-core/src/ProfilerPanel.cs" Link="Core/ProfilerPanel.cs" />
+    <Compile Include="../../tools/verdite-core/src/GpuFrames.cs" Link="Core/GpuFrames.cs" />
+    <Compile Include="../../tools/verdite-core/src/Game.cs" Link="Core/Game.cs" />
+    <Compile Include="../../tools/verdite-core/src/HookAttach.cs" Link="Core/HookAttach.cs" />
+    <Compile Include="../../tools/verdite-core/src/HotkeyGate.cs" Link="Core/HotkeyGate.cs" />
+  </ItemGroup>
+</Project>

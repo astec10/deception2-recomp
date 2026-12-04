@@ -1,5 +1,14 @@
 # Environment variables
 
+## Kagero HD Millennia
+
+The fork's diagnostics use `KAGEROHDMILLENNIA_PROFILE`, `PROFILE_OUT`,
+`PROFILE_SPIKE`, `PROFILE_FUNCS`, `HANG` and `CRASH_RAM` with the same
+`KAGEROHDMILLENNIA_` prefix. `KAGEROHDMILLENNIA_LOG` takes precedence over
+`KF2_LOG`. See [DIAGNOSTICS.md](DIAGNOSTICS.md) for values, output paths and
+measurement limits. The inherited King's Field switches below are historical;
+their presence here does not mean they are wired into Kagero.
+
 Every `KF2_*` switch the port reads, in one list. Most are wired up in
 `Program.cs` or read by the patch they belong to (`patches/*.cs`); the document
 named for each feature in `NOTES.md` explains what the comparison is for. A

@@ -1,4 +1,14 @@
-# King's Field II — RecompOne port
+# Project notes
+
+**Kagero HD Millennia fork:** current implementation order, validation and limits
+are recorded in [docs/KAGERO-HD-ROADMAP.md](docs/KAGERO-HD-ROADMAP.md).
+[README.md](README.md) identifies the launcher, disc and data directories.
+[docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) describes Kagero's performance and failure reports.
+[docs/IMAGE-QUALITY.md](docs/IMAGE-QUALITY.md) describes colour precision and magnification filters.
+The material below is inherited King's Field history. Its addresses, features
+and test results must not be treated as verified Kagero behavior.
+
+# King's Field II — inherited RecompOne port notes
 
 Static recompilation of **King's Field** (NTSC-U, `SLUS-00158`) using
 [RecompOne](https://github.com/BlackLabelHQ/RecompOne) (MIT).

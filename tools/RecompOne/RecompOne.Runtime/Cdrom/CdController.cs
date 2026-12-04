@@ -276,7 +276,7 @@ public sealed class CdController
                     _seekLba = BcdToLba(prms[0], prms[1], prms[2]);
                 // The overlay loader reads through LibCd, which keeps its own
                 // position. The guest Setloc only moves this controller.
-                if (Runtime.AppId == "deception2")
+                if (Runtime.CompatibilityId == "deception2")
                     Sdk.LibCd.SeekTo(_seekLba);
                 DeliverBlocking(0x02, 3, [DriveStatus()]);
                 break;
@@ -492,7 +492,7 @@ public sealed class CdController
         // it. Delivering the next sector in that window loses it. Hold the
         // sector; the callback runs from the interrupt drain before the next
         // attempt, and the gate is clear by then. This word is this game's.
-        if (Runtime.AppId == "deception2" && Runtime.Mem != null
+        if (Runtime.CompatibilityId == "deception2" && Runtime.Mem != null
             && Runtime.Mem.ReadU32(0x800EED5Cu) == 1u)
             return;
         _streamPending = false;
@@ -510,7 +510,7 @@ public sealed class CdController
     /// </summary>
     public void PumpMovie(CpuContext cpu, IMemory mem)
     {
-        if (Runtime.AppId != "deception2" || _inGuestService) return;
+        if (Runtime.CompatibilityId != "deception2" || _inGuestService) return;
         if (_xaFeed)
         {
             FeedXa();
@@ -638,7 +638,7 @@ public sealed class CdController
     /// </summary>
     private void NoteGuestIrq(byte irqType)
     {
-        if (Runtime.AppId != "deception2") return;
+        if (Runtime.CompatibilityId != "deception2") return;
         if (irqType == 1)
             _m.WriteU16(0x800D194Eu, 0);
         else if (irqType == 2 || irqType == 3 || irqType == 5)
@@ -657,7 +657,7 @@ public sealed class CdController
     /// </summary>
     private void DeliverBlocking(byte cmd, byte irqType, byte[] response, bool endRead = true)
     {
-        if (Runtime.AppId != "deception2")
+        if (Runtime.CompatibilityId != "deception2")
         {
             QueueIrq(irqType, response);
             return;
@@ -711,7 +711,7 @@ public sealed class CdController
     /// </summary>
     private void ReleaseStreamForCommand()
     {
-        if (Runtime.AppId != "deception2") return;
+        if (Runtime.CompatibilityId != "deception2") return;
         if (_irqFlags == 1)
         {
             _irqFlags = 0;
@@ -733,7 +733,7 @@ public sealed class CdController
     /// stay on the movie pump.
     /// </summary>
     private bool XaFilterRead =>
-        Runtime.AppId == "deception2" && (_mode & 0x48) == 0x48;
+        Runtime.CompatibilityId == "deception2" && (_mode & 0x48) == 0x48;
 
     private void BeginXaFeed()
     {
@@ -810,7 +810,7 @@ public sealed class CdController
 
     private void TakeStrAudio()
     {
-        if (Runtime.AppId != "deception2") return;
+        if (Runtime.CompatibilityId != "deception2") return;
         byte[] sec;
         try
         {
@@ -854,7 +854,7 @@ public sealed class CdController
 
     private void EndStrAudio()
     {
-        if (Runtime.AppId != "deception2") return;
+        if (Runtime.CompatibilityId != "deception2") return;
         if (_xaDecoded > 0)
             Console.WriteLine($"[STR] xa end decoded={_xaDecoded} buffered={XaAudio.BufferedSamples}");
         XaAudio.Reset();

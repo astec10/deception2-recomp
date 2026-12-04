@@ -412,7 +412,7 @@ public static class Dispatcher
         // Member 0xAE is the koku3 overlay and runs through the map. What
         // remains is data. Returning leaves V0 alone. A real prologue the
         // sweep missed still throws, so a new member is not swallowed.
-        if (Runtime.AppId == "deception2"
+        if (Runtime.CompatibilityId == "deception2"
             && addr >= 0x800F2800u && addr < 0x800F2800u + 0xAAC5Cu
             && (addr & 3u) == 0)
         {

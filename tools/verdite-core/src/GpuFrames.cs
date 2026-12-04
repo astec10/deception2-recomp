@@ -73,7 +73,8 @@ public static class GpuFrames
     public static bool TryGet(long index, Span<double> ms)
     {
         int s = Slot(index);
-        if (!GpuTimes.Enabled || _index[s] != index || _last[s] > GpuTimes.Complete) return false;
+        if (!GpuTimes.Enabled || _index[s] != index || _last[s] < _first[s]
+            || _last[s] > GpuTimes.Complete) return false;
         for (int i = 0; i < P; i++) ms[i] = _ns[s * P + i] / 1e6;
         return true;
     }

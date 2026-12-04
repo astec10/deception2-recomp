@@ -6,20 +6,21 @@ using Verdite.Launcher;
 // files live, asks for a disc, builds the game from it on first run and hands
 // over. This is what it needs to know about this port. See docs/PACKAGING.md.
 //
-// The recompiler config, the game assembly and the funcmaps are still the
-// Tecmo's Deception tree this port was copied from. They do not describe
-// SLUS-00677. The disc check refuses that disc, and every other one, until
-// Kagero's own executables are mapped.
+// The fork keeps its data and release announcements separate from upstream.
 
 return Launcher.Run(new LauncherGame
 {
-    Name = "Deception2",
-    AppId = "deception2",
+    Name = "KageroHDMillennia",
+    DisplayName = "Kagero HD Millennia",
+    AppId = "kagero-hd-millennia",
+    CompatibilityId = "deception2",
+    EnableDiagnostics = true,
+    PreviousDataNames = ["Deception2"],
+    PreviousAppIds = ["deception2"],
     GameTitle = "Kagero: Deception II",
     Serial = "SLUS-00677",
 
-    // Discs a player is likely to reach for. The addresses in Deception.json
-    // are the first game's. Any other serial is refused by the boot-file check;
+    // Discs a player is likely to reach for. Any other serial is refused by the boot-file check;
     // these say which game it actually is.
     WrongDiscs = new Dictionary<string, string>
     {
@@ -42,11 +43,8 @@ return Launcher.Run(new LauncherGame
     // Deception2Launcher so this process can load Deception.dll into the default
     // context without colliding with itself.
     GameAssembly = "Deception",
-    PreviousAssemblies = ["KingsField2"],
-    UpdateRepository = "dannyowelch/deception2-recomp",
+    UpdateRepository = "astec10/deception2-recomp",
 
-    // Kagero's overlays are not identified. Treating the first game's overlay
-    // names as play or as a return to the title would invent a session this
-    // disc does not have.
+    // Session boundaries have not been validated for update notifications.
     PlayAfter = _ => null,
 }, args);

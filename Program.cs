@@ -8,12 +8,15 @@ using Recompiled;
 // The window icon is the same picture embedded in the executable. Set before
 // the window exists so the first frame already wears it; when the launcher has
 // already opened the window, this still replaces whatever it set.
-Runtime.AppId = "deception2";
-var iconPath = Path.Combine(AppContext.BaseDirectory, "deception2.png");
+Runtime.AppId = "kagero-hd-millennia";
+Runtime.CompatibilityId = "deception2";
+Deception.Diagnostics.Install();
+var iconPath = Path.Combine(AppContext.BaseDirectory, "kagero-hd-millennia.png");
 if (File.Exists(iconPath))
     Runtime.SetIcon(File.ReadAllBytes(iconPath));
 
-Deception.LegacyData.Migrate();
+// The launcher brings forward Deception2 player files. The inherited King's
+// Field migration is unrelated to Kagero and must not touch those directories.
 Deception.GraphicsOptions.Install();
 Deception.PrimHeap.Install();
 Deception.FrameRate.Install();
@@ -21,7 +24,8 @@ Deception.FrameRate.Install();
 // and attaches on the overlay load, which is after the symbols exist.
 Deception.InputSupport.Install();
 
-var log = Environment.GetEnvironmentVariable("KF2_LOG");
+var log = Environment.GetEnvironmentVariable("KAGEROHDMILLENNIA_LOG")
+    ?? Environment.GetEnvironmentVariable("KF2_LOG");
 if (!string.IsNullOrWhiteSpace(log))
 {
     var parts = log.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -51,11 +55,12 @@ Deception.IntroCapture.Arm();
 var memory = new PSMemory(MemoryMap.DevkitRamSize);
 try
 {
-    Entry.Run(memory, args.Length > 0 ? args[0] : null);
+    Entry.Run(memory, args.Length > 0 ? args[0] : null, "Kagero HD Millennia");
 }
 catch (Exception e)
 {
-    Console.Error.WriteLine($"[Deception2] crashed: {e}");
+    var report = Deception.Diagnostics.ReportFatal(e);
+    Runtime.HoldAfterCrash(report);
     return 1;
 }
 return 0;

@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Deception II
+Name=Kagero HD Millennia
 GenericName=Kagero: Deception II
-Comment=A PC port of Kagero: Deception II (SLUS-00677). Requires your own disc image.
+Comment=Kagero HD Millennia fork of the PC port of Kagero: Deception II (SLUS-00677). Requires your own disc image.
 Exec=Deception2Launcher %f
-Icon=deception2
+Icon=kagero-hd-millennia
 Terminal=false
 Categories=Game;
 Keywords=deception;kagero;tecmo;playstation;

@@ -1,5 +1,12 @@
 # Port settings in the game's own menu
 
+For Kagero HD Millennia, the current host settings work is described in
+[CONFIG.md](CONFIG.md) and [KAGERO-HD-ROADMAP.md](KAGERO-HD-ROADMAP.md).
+Common settings use the runtime language table; `GraphicsOptions.cs` merges
+Kagero's graphics labels and tooltips for English, Brazilian Portuguese and
+Latin American Spanish. These strings follow live interface language changes.
+The in-game menu implementation described below is inherited King's Field work.
+
 **PORT SETTINGS**, in place of RETURN at the bottom of the in-game menu, opens
 pages of the port's settings drawn with the game's own menu routines. Ported from
 Verdite3 (its `docs/SETTINGS.md` is the model's full write-up) on 2026-10-09. The

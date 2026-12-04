@@ -580,6 +580,16 @@ public static class GteDepth
     /// </summary>
     public static bool TrueColor;
 
+    /// <summary>0115. Bilinear magnification after decoding the original palette.
+    /// Requires the core GL shader and known primitive bounds; alpha and the
+    /// semi-transparency bit still come from the centre texel. Off by default.</summary>
+    public static bool BilinearTextures;
+    public static bool BilinearTexturesSupported { get; internal set; }
+
+    /// <summary>0115. Interpolate decoded RGB24 display pixels, never the packed
+    /// VRAM words. Supported by the core and legacy GL backends. Off by default.</summary>
+    public static bool SmoothMovies;
+
     /// <summary>Nothing is recorded and every lookup misses while every consumer
     /// is off, which is what makes this cost nothing when none of them is wanted.</summary>
     public static bool Active => _enabled || _subpixel || _zbuffer || _ao || _ssr;

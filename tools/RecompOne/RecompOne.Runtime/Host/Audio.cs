@@ -10,6 +10,9 @@ public static class AudioStats
     public static long Underruns, Stalls;
     public static int DeviceRate;
     public static string Resampler = "default";
+    // 0114. Diagnostics read the opened output, not the saved preference.
+    public static string? OutputDevice => Audio.ActiveDevice;
+    public static bool MixerRunning => Audio.MixerRunning;
 }
 
 internal static unsafe class Audio
@@ -32,21 +35,36 @@ internal static unsafe class Audio
     private static volatile bool _running;
     private static float _masterVolume = 1.0f;
 
+    // 0112. Keep the persisted preference separate from the device actually
+    // opened, so a missing output can fall back without losing that preference.
+    private const GetContextString AllDevicesSpecifier = (GetContextString)0x1013;
+
+    public static IReadOnlyList<string> PlaybackDevices { get; private set; } = [];
+    public static string? ActiveDevice { get; private set; }
+    internal static bool MixerRunning => _mixerThread?.IsAlive == true;
+
     public static void Initialize()
     {
         try
         {
             _alc = ALContext.GetApi(true);
             _al = AL.GetApi(true);
-            _device = _alc.OpenDevice("");
-            if (_device == null)
+            var enumerateAll = _alc.IsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT");
+            PlaybackDevices = ReadPlaybackDevices(enumerateAll);
+            var requested = Config.ConfigManager.Game.AudioDevice;
+            var useDefault = string.IsNullOrWhiteSpace(requested);
+            if (!useDefault && !TryOpenDevice(requested!))
+                Console.Error.WriteLine($"[Host] audio device unavailable: {requested}; using system default");
+
+            if (_device == null && !TryOpenDevice(""))
             {
                 Console.Error.WriteLine("[Host] no audio device, audio disabled");
                 return;
             }
 
-            _context = _alc.CreateContext(_device, null);
-            _alc.MakeContextCurrent(_context);
+            ActiveDevice = _alc.GetContextProperty(_device,
+                enumerateAll ? AllDevicesSpecifier : GetContextString.DeviceSpecifier);
+            Console.WriteLine($"[Host] audio output: {ActiveDevice}");
 
             _source = _al.GenSource();
             _al.SetSourceProperty(_source, SourceFloat.Gain, _masterVolume);
@@ -75,6 +93,48 @@ internal static unsafe class Audio
         {
             Console.Error.WriteLine($"[Host] audio init failed: {e.Message}");
         }
+    }
+
+    private static bool TryOpenDevice(string name)
+    {
+        var device = _alc!.OpenDevice(name);
+        if (device == null) return false;
+
+        var context = _alc.CreateContext(device, null);
+        if (context == null || !_alc.MakeContextCurrent(context))
+        {
+            if (context != null) _alc.DestroyContext(context);
+            _alc.CloseDevice(device);
+            return false;
+        }
+
+        _device = device;
+        _context = context;
+        return true;
+    }
+
+    private static IReadOnlyList<string> ReadPlaybackDevices(bool enumerateAll)
+    {
+        if (!enumerateAll && !_alc!.IsExtensionPresent(null, "ALC_ENUMERATION_EXT"))
+            return [];
+        if (!_alc!.Context.TryGetProcAddress("alcGetString", out var address))
+            return [];
+
+        // OpenAL exposes a double-NUL-terminated list. The single-string
+        // binding would return only the first device.
+        var getString = (delegate* unmanaged[Cdecl]<ALDevice*, GetContextString, byte*>)address;
+        var entry = getString(null, enumerateAll ? AllDevicesSpecifier : GetContextString.DeviceSpecifier);
+        if (entry == null) return [];
+
+        var names = new List<string>();
+        while (*entry != 0)
+        {
+            var start = entry;
+            while (*entry != 0) entry++;
+            names.Add(Marshal.PtrToStringUTF8((nint)start, (int)(entry - start)));
+            entry++;
+        }
+        return names;
     }
 
     public static void Attach(Spu? spu)

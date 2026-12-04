@@ -1,0 +1,5 @@
+{
+  "recompilerConfig": "config/deception.json/Deception.json",
+  "disc": "disc/Kagero - Deception II (USA).cue",
+  "funcmaps": "config/deception.json/funcmaps"
+}

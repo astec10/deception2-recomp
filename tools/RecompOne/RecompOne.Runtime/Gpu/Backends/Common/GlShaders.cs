@@ -143,6 +143,7 @@ internal static class GlShaders
         uniform vec2 uOrigin;
         uniform vec2 uSize;
         uniform int uScale;
+        uniform float uSmooth;
         out vec4 oColor;
 
         int u5(float f) { return int(floor(f * 31.0 + 0.5)); }
@@ -154,13 +155,22 @@ internal static class GlShaders
             int t = texel16(b >> 1);
             return (b & 1) == 0 ? (t & 0xff) : ((t >> 8) & 0xff);
         }
+        vec3 colorAt(ivec2 pixel) {
+            ivec2 p = clamp(pixel, ivec2(0), ivec2(uSize) - 1);
+            int ty = int(uOrigin.y) + p.y;
+            int base = (ty * 1024 + int(uOrigin.x)) * 2 + p.x * 3;
+            return vec3(float(byteAt(base)), float(byteAt(base + 1)), float(byteAt(base + 2))) / 255.0;
+        }
         void main() {
-            int px = int(floor(vUv.x * uSize.x));
-            int py = int(floor(vUv.y * uSize.y));
-            int ty = int(uOrigin.y) + py;
-            int base = (ty * 1024 + int(uOrigin.x)) * 2 + px * 3;
-            oColor = vec4(float(byteAt(base)) / 255.0, float(byteAt(base + 1)) / 255.0,
-                          float(byteAt(base + 2)) / 255.0, 1.0);
+            // 0115. Decode before filtering: packed bytes are not RGB texels.
+            vec2 p = vUv * uSize - 0.5;
+            ivec2 lo = ivec2(floor(p));
+            vec2 f = fract(p);
+            vec3 c = colorAt(ivec2(floor(vUv * uSize)));
+            if (uSmooth > 0.5)
+                c = mix(mix(colorAt(lo), colorAt(lo + ivec2(1, 0)), f.x),
+                        mix(colorAt(lo + ivec2(0, 1)), colorAt(lo + ivec2(1, 1)), f.x), f.y);
+            oColor = vec4(c, 1.0);
         }
         """;
 
@@ -2082,6 +2092,7 @@ internal static class GlShaders
         uniform int   uScale;
         uniform vec2  uPosBias;
         uniform float uAniso;
+        uniform float uBilinear;
         // 0060. The decoded texture atlas and its switch.
         uniform sampler2D uMip;
         uniform float uMipOn;
@@ -2823,6 +2834,31 @@ internal static class GlShaders
                 if (gPlain > 0.0) texel.rgb = mix(texel.rgb, rawTexel, gPlain);
             }
 
+            // 0115. Magnification is different from an anisotropic/minification
+            // footprint. Decode four palette colours, clamp them to this
+            // primitive, and keep the centre texel's coverage and STP bit.
+            // The signed half-texel agrees with the PS1 truncation above.
+            if (uBilinear > 0.5 && gPlain < 1.0 && vRepClut == 0 && gWave.z == 0
+                    && (vTex.y & 0x80000000u) != 0u
+                    && max(length(dUVdx), length(dUVdy)) <= 1.0
+                    && !(texel.rgb == vec3(0.0) && texel.a < 0.5)) {
+                ivec2 rMin = ivec2(int(vTex.x & 255u), int((vTex.x >> 8) & 255u));
+                ivec2 rMax = ivec2(int((vTex.x >> 16) & 255u), int(vTex.x >> 24));
+                vec2 p = uv - vec2(dUVdx.x < 0.0 ? -0.5 : 0.5, dUVdy.y < 0.0 ? -0.5 : 0.5);
+                vec2 lo = floor(p), f = fract(p);
+                vec3 sum = vec3(0.0);
+                float weight = 0.0;
+                for (int i = 0; i < 4; i++) {
+                    vec2 o = vec2(i & 1, i >> 1);
+                    vec4 tap = decodeFluid(clamp(ivec2(lo + o), rMin, rMax));
+                    float w = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y);
+                    if (tap.rgb == vec3(0.0) && tap.a < 0.5) w = 0.0;
+                    sum += tap.rgb * w;
+                    weight += w;
+                }
+                if (weight > 0.0) texel.rgb = mix(texel.rgb, sum / weight, 1.0 - gPlain);
+            }
+
             // 0078. A transparent texel is black, and stays so.
             if (waveLight != 1.0 && !(texel.rgb == vec3(0.0) && texel.a < 0.5))
                 texel.rgb = clamp(texel.rgb * waveLight, vec3(1.0 / 255.0), vec3(1.0));
@@ -2879,6 +2915,7 @@ internal static class GlShaders
         uniform vec2 uSize;
         uniform vec2 uVramSize;
         uniform float uScale;
+        uniform float uSmooth;
 
         float u5(float f) { return floor(f * 31.0 + 0.5); }
 
@@ -2895,12 +2932,20 @@ internal static class GlShaders
             return mod(b, 2.0) < 0.5 ? mod(t, 256.0) : floor(t / 256.0);
         }
 
+        vec3 colorAt(vec2 pixel) {
+            vec2 p = clamp(pixel, vec2(0.0), uSize - 1.0);
+            float ty = uOrigin.y + p.y;
+            float base = (ty * 1024.0 + uOrigin.x) * 2.0 + p.x * 3.0;
+            return vec3(byteAt(base), byteAt(base + 1.0), byteAt(base + 2.0)) / 255.0;
+        }
         void main() {
-            float px = floor(vUv.x * uSize.x);
-            float py = floor(vUv.y * uSize.y);
-            float ty = uOrigin.y + py;
-            float base = (ty * 1024.0 + uOrigin.x) * 2.0 + px * 3.0;
-            gl_FragColor = vec4(byteAt(base) / 255.0, byteAt(base + 1.0) / 255.0, byteAt(base + 2.0) / 255.0, 1.0);
+            vec2 p = vUv * uSize - 0.5;
+            vec2 lo = floor(p), f = fract(p);
+            vec3 c = colorAt(floor(vUv * uSize));
+            if (uSmooth > 0.5)
+                c = mix(mix(colorAt(lo), colorAt(lo + vec2(1.0, 0.0)), f.x),
+                        mix(colorAt(lo + vec2(0.0, 1.0)), colorAt(lo + vec2(1.0, 1.0)), f.x), f.y);
+            gl_FragColor = vec4(c, 1.0);
         }
         """;
 

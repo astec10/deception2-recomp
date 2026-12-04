@@ -19,6 +19,7 @@ ROOT="${VERDITE_GAME_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && 
 : "${NAME:?package.env sets no NAME}" "${APP_ID:?package.env sets no APP_ID}"
 # The apphost under usr/bin. NAME when the launcher assembly uses that name.
 LAUNCHER="${LAUNCHER_ASSEMBLY:-$NAME}"
+PROJECT="${LAUNCHER_PROJECT:-$NAME.Launcher/$NAME.Launcher.csproj}"
 
 OUT="${OUT:-$ROOT/dist}"
 APPDIR="$OUT/$NAME.AppDir"
@@ -32,7 +33,7 @@ rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 
 echo "==> publishing linux-x64"
-dotnet publish "$ROOT/$NAME.Launcher/$NAME.Launcher.csproj" \
+dotnet publish "$ROOT/$PROJECT" \
     -c Release -r linux-x64 --self-contained \
     -p:DebugType=none -p:DebugSymbols=false \
     -o "$APPDIR/usr/bin"

@@ -50,7 +50,7 @@
     },
     "menu.system.hard_reset": {
       "en": "Hard Reset",
-      "pt-BR": "Hard Reset",
+      "pt-BR": "Reiniciar jogo",
       "es-419": "Hard Reset",
       "ja-JP": "ハードリセット",
       "zh-CN": "重新启动",
@@ -82,7 +82,7 @@
     },
     "menu.system.backup_cards": {
       "en": "Backup",
-      "pt-BR": "Backup",
+      "pt-BR": "Criar cópia de segurança",
       "es-419": "Copia de seguridad",
       "ja-JP": "バックアップ",
       "zh-CN": "备份",
@@ -822,6 +822,14 @@
       "zh-CN": "图形后端",
       "fr-FR": "Moteur de rendu"
     },
+    "settings.display.backend_auto": {
+      "en": "Automatic",
+      "pt-BR": "Automático",
+      "es-419": "Automático",
+      "ja-JP": "自動",
+      "zh-CN": "自动",
+      "fr-FR": "Automatique"
+    },
     "settings.display.backend_running": {
       "en": "running: {0}",
       "pt-BR": "em uso: {0}",
@@ -958,7 +966,7 @@
     },
     "settings.audio.spu": {
       "en": "SPU",
-      "pt-BR": "SPU",
+      "pt-BR": "Áudio sintetizado (SPU)",
       "es-419": "SPU",
       "ja-JP": "SPU",
       "zh-CN": "SPU",
@@ -974,11 +982,43 @@
     },
     "settings.audio.xa": {
       "en": "XA",
-      "pt-BR": "XA",
+      "pt-BR": "Áudio de CD (XA)",
       "es-419": "XA",
       "ja-JP": "XA",
       "zh-CN": "XA",
       "fr-FR": "XA"
+    },
+    "settings.audio.device": {
+      "en": "Audio output",
+      "pt-BR": "Saída de áudio",
+      "es-419": "Salida de audio",
+      "ja-JP": "オーディオ出力",
+      "zh-CN": "音频输出",
+      "fr-FR": "Sortie audio"
+    },
+    "settings.audio.device_default": {
+      "en": "System default",
+      "pt-BR": "Padrão do sistema",
+      "es-419": "Predeterminada del sistema",
+      "ja-JP": "システムの既定",
+      "zh-CN": "系统默认",
+      "fr-FR": "Périphérique système par défaut"
+    },
+    "settings.audio.device_running": {
+      "en": "OpenAL Soft: {0}",
+      "pt-BR": "OpenAL Soft: {0}",
+      "es-419": "OpenAL Soft: {0}",
+      "ja-JP": "OpenAL Soft：{0}",
+      "zh-CN": "OpenAL Soft：{0}",
+      "fr-FR": "OpenAL Soft : {0}"
+    },
+    "settings.audio.device_inactive": {
+      "en": "No active audio output",
+      "pt-BR": "Nenhuma saída de áudio ativa",
+      "es-419": "No hay una salida de audio activa",
+      "ja-JP": "有効なオーディオ出力がありません",
+      "zh-CN": "没有启用的音频输出",
+      "fr-FR": "Aucune sortie audio active"
     },
     "settings.audio.xa_hint": {
       "en": "Streamed audio from the disc",
@@ -1012,7 +1052,7 @@
     },
     "settings.input.kind.digital": {
       "en": "Digital Pad",
-      "pt-BR": "Digital Pad",
+      "pt-BR": "Controle digital",
       "es-419": "Digital Pad",
       "ja-jp": "デジタルパッド"
     },
@@ -1051,40 +1091,64 @@
       "fr-FR": "Manette"
     },
     "settings.input.mouse": {
-      "en": "Mouse"
+      "en": "Mouse",
+      "pt-BR": "Mouse",
+      "es-419": "Mouse"
     },
     "settings.input.mouse.enable": {
-      "en": "Mouse look"
+      "en": "Mouse look",
+      "pt-BR": "Olhar com o mouse",
+      "es-419": "Mirar con el mouse"
     },
     "settings.input.mouse.turn": {
-      "en": "Turn sensitivity"
+      "en": "Turn sensitivity",
+      "pt-BR": "Sensibilidade horizontal",
+      "es-419": "Sensibilidad horizontal"
     },
     "settings.input.mouse.look": {
-      "en": "Look sensitivity"
+      "en": "Look sensitivity",
+      "pt-BR": "Sensibilidade vertical",
+      "es-419": "Sensibilidad vertical"
     },
     "settings.input.mouse.invert": {
-      "en": "Invert look Y"
+      "en": "Invert look Y",
+      "pt-BR": "Inverter movimento vertical",
+      "es-419": "Invertir movimiento vertical"
     },
     "settings.input.mouse.left": {
-      "en": "Left button"
+      "en": "Left button",
+      "pt-BR": "Botão esquerdo",
+      "es-419": "Botón izquierdo"
     },
     "settings.input.mouse.right": {
-      "en": "Right button"
+      "en": "Right button",
+      "pt-BR": "Botão direito",
+      "es-419": "Botón derecho"
     },
     "settings.input.mouse.middle": {
-      "en": "Middle button"
+      "en": "Middle button",
+      "pt-BR": "Botão do meio",
+      "es-419": "Botón central"
     },
     "settings.input.mouse.note": {
-      "en": "Escape captures the pointer and releases it. Dialog and opening a door keep it. Buttons act only while it is captured."
+      "en": "Escape captures and releases the pointer. Buttons act only while it is captured.",
+      "pt-BR": "Escape captura e libera o ponteiro. Os botões funcionam apenas enquanto o ponteiro está capturado.",
+      "es-419": "Escape captura y libera el puntero. Los botones funcionan solo mientras el puntero está capturado."
     },
     "settings.input.mouse.captured": {
-      "en": "The pointer is captured."
+      "en": "The pointer is captured.",
+      "pt-BR": "O ponteiro está capturado.",
+      "es-419": "El puntero está capturado."
     },
     "settings.input.mouse.free": {
-      "en": "The pointer is free."
+      "en": "The pointer is free.",
+      "pt-BR": "O ponteiro está livre.",
+      "es-419": "El puntero está libre."
     },
     "settings.input.mouse.none": {
-      "en": "No mouse is attached."
+      "en": "No mouse is attached.",
+      "pt-BR": "Nenhum mouse conectado.",
+      "es-419": "No hay ningún mouse conectado."
     },
     "settings.input.device": {
       "en": "Controller",
@@ -1212,10 +1276,14 @@
       "fr-FR": "Le stick gauche est la croix. Le stick droit est inutilisé."
     },
     "settings.input.profile.hint.menu.keys": {
-      "en": "Up, Down, Left, and Right move through menus, including planning."
+      "en": "Up, Down, Left, and Right move through menus, including planning.",
+      "pt-BR": "Cima, baixo, esquerda e direita navegam pelos menus, incluindo o planejamento.",
+      "es-419": "Arriba, abajo, izquierda y derecha recorren los menús, incluida la planificación."
     },
     "settings.input.profile.hint.walk.keys": {
-      "en": "Up and Down move. L1 and R1 strafe. Left and Right turn."
+      "en": "Up and Down move. L1 and R1 strafe. Left and Right turn.",
+      "pt-BR": "Cima e baixo movem o personagem. L1 e R1 movem para os lados. Esquerda e direita giram.",
+      "es-419": "Arriba y abajo mueven al personaje. L1 y R1 lo desplazan lateralmente. Izquierda y derecha giran."
     },
     "settings.input.profile.hint.walk": {
       "en": "Left stick moves and strafes. Right stick turns and looks.",
@@ -1251,7 +1319,7 @@
     },
     "settings.paths.memory_cards": {
       "en": "Memory cards",
-      "pt-BR": "Memory cards",
+      "pt-BR": "Cartões de memória",
       "es-419": "Memory cards",
       "ja-JP": "メモリーカード",
       "zh-CN": "虚拟记忆卡",
@@ -1259,7 +1327,7 @@
     },
     "settings.paths.card_a": {
       "en": "Card A",
-      "pt-BR": "Card A",
+      "pt-BR": "Cartão A",
       "es-419": "Card A",
       "ja-JP": "カードA",
       "zh-CN": "记忆卡A",
@@ -1267,7 +1335,7 @@
     },
     "settings.paths.card_b": {
       "en": "Card B",
-      "pt-BR": "Card B",
+      "pt-BR": "Cartão B",
       "es-419": "Card B",
       "ja-JP": "カードB",
       "zh-CN": "记忆卡B",

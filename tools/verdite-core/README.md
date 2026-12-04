@@ -20,6 +20,28 @@ game needs it.
 
 ## What is here
 
+### Launcher diagnostics and profiler integration
+
+Ports can set `LauncherGame.EnableDiagnostics` to record startup phases in
+`diagnostics/launch-latest.json`, under the settled data directory. Runtime
+initialization, waiting for a disc, cache-key calculation, recompilation and C#
+compilation are timed separately; cache hits and entry into the game are marks.
+The clock starts when launcher diagnostics initializes. A finished timing can
+include a failed operation; failures also add a `failed` mark and a crash report.
+Disc selection includes the user's wait, not just disk access. No disc path is
+included in this JSON file.
+
+The latest file is replaced atomically and the phase list is bounded at 32.
+Crash-report callbacks read a cached snapshot without acquiring the writer lock.
+Startup/build errors use the runtime's crash reporter, with product/version and
+phase context. RAM dumps are opt-in through the port's `<PREFIX>CRASH_RAM=1`.
+The launcher propagates an integer exit code returned by the game's entry point.
+
+A port without a stage address table configures `ProfilerPanel` with zero stages;
+the stage-probing button is then omitted. `GpuFrames.TryGet` returns false for a
+frame with no issued presents, as well as for unresolved queries, so consumers
+can distinguish missing measurements from zero GPU work.
+
 `scripts/` holds the reverse-engineering tools a new game is brought up with.
 Each reads the game's `config/verdite.json` (found by walking up from the current
 directory, or from `VERDITE_GAME_ROOT`) for anything it needs to know about the
