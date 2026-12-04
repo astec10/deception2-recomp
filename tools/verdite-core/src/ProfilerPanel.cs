@@ -823,12 +823,15 @@ public sealed class ProfilerPanel : IPanel
 
     void DrawProbes()
     {
-        if (ImGui.Button($"Time the {_stages} stages"))
-            _probeResult = string.Join("; ", FrameProfiler.AddProbes("stages"));
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Put an empty pre-hook on each main-loop stage that is not already hooked, so every " +
-                             "stage is a row. A detour each, for the rest of the session.");
-        ImGui.SameLine();
+        if (_stages > 0)
+        {
+            if (ImGui.Button($"Time the {_stages} stages"))
+                _probeResult = string.Join("; ", FrameProfiler.AddProbes("stages"));
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Put an empty pre-hook on each main-loop stage that is not already hooked, so every " +
+                                 "stage is a row. A detour each, for the rest of the session.");
+            ImGui.SameLine();
+        }
         ImGui.SetNextItemWidth(160);
         ImGui.InputTextWithHint(_probeId, _defaultProbe, ref _probeInput, 64);
         ImGui.SameLine();

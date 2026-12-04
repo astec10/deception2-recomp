@@ -32,6 +32,9 @@ public sealed record LauncherGame
     /// <summary>Runtime quirks for the original game, independent of the desktop app id.</summary>
     public string? CompatibilityId { get; init; }
 
+    /// <summary>Record startup timings and persist failures before the game loads.</summary>
+    public bool EnableDiagnostics { get; init; }
+
     /// <summary>The game's title for a player, in the build popup: "King's Field".</summary>
     public required string GameTitle { get; init; }
 
