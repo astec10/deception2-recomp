@@ -42,6 +42,9 @@
     -->
     <ItemGroup>
         <Compile Remove="tools/**" />
+        <Compile Remove="tests/**" />
+        <EmbeddedResource Remove="tests/**" />
+        <None Remove="tests/**" />
         <Compile Remove="patches/**" />
         <EmbeddedResource Remove="tools/**" />
         <None Remove="tools/**" />

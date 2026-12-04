@@ -10,6 +10,7 @@ using Recompiled;
 // already opened the window, this still replaces whatever it set.
 Runtime.AppId = "kagero-hd-millennia";
 Runtime.CompatibilityId = "deception2";
+Deception.Diagnostics.Install();
 var iconPath = Path.Combine(AppContext.BaseDirectory, "kagero-hd-millennia.png");
 if (File.Exists(iconPath))
     Runtime.SetIcon(File.ReadAllBytes(iconPath));
@@ -23,7 +24,8 @@ Deception.FrameRate.Install();
 // and attaches on the overlay load, which is after the symbols exist.
 Deception.InputSupport.Install();
 
-var log = Environment.GetEnvironmentVariable("KF2_LOG");
+var log = Environment.GetEnvironmentVariable("KAGEROHDMILLENNIA_LOG")
+    ?? Environment.GetEnvironmentVariable("KF2_LOG");
 if (!string.IsNullOrWhiteSpace(log))
 {
     var parts = log.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -57,7 +59,8 @@ try
 }
 catch (Exception e)
 {
-    Console.Error.WriteLine($"[KageroHDMillennia] crashed: {e}");
+    var report = Deception.Diagnostics.ReportFatal(e);
+    Runtime.HoldAfterCrash(report);
     return 1;
 }
 return 0;

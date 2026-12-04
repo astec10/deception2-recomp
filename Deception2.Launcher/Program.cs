@@ -14,6 +14,7 @@ return Launcher.Run(new LauncherGame
     DisplayName = "Kagero HD Millennia",
     AppId = "kagero-hd-millennia",
     CompatibilityId = "deception2",
+    EnableDiagnostics = true,
     PreviousDataNames = ["Deception2"],
     PreviousAppIds = ["deception2"],
     GameTitle = "Kagero: Deception II",

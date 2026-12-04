@@ -12,7 +12,7 @@ import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
 MAPS = "bin_3dmd enty kokumei main open plan staff title".split()
-SOURCES = "Program InputSupport LegacyData WallLod PrimHeap GraphicsOptions FrameRate BootPlant IntroCapture".split()
+SOURCES = "Program InputSupport Diagnostics LegacyData WallLod PrimHeap GraphicsOptions FrameRate BootPlant IntroCapture".split()
 LICENSES = "LICENSE RecompOne-LICENSE verdite-core-LICENSE NotoSans-OFL.txt".split()
 DISC_EXTENSIONS = {".cue", ".chd", ".iso", ".img", ".ccd", ".mds", ".bin"}
 
@@ -73,6 +73,8 @@ def verify_contents(root, content):
         if not path.is_file():
             continue
         name = path.name.lower()
+        require(not {part.lower() for part in path.relative_to(root).parts} & {"diagnostics", "crashes"},
+                f"player diagnostic report in package: {path.relative_to(root)}")
         require(path.suffix.lower() not in DISC_EXTENSIONS and name != "system.cnf",
                 f"disc file in package: {path.relative_to(root)}")
         require(name not in {"settings.json", "interface.ini", "deception.dll"}

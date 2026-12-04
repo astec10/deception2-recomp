@@ -8,7 +8,7 @@ using RecompOne.Runtime.Host.Window;
 namespace Deception;
 
 /// <summary>
-/// Anisotropic filtering, mipmaps, and optional side art for a 16:9 frame.
+/// Colour precision, texture/movie filtering and optional side art for a 16:9 frame.
 /// The game picture stays 4:3. A 16:9 frame leaves the spare columns for the
 /// images in border/, or black when the borders are hidden.
 /// </summary>
@@ -19,6 +19,9 @@ public static class GraphicsOptions
     public const string FrameKey = "Frame";
     public const string HideBordersKey = "HideBorders";
     public const string ScaleKey = "WindowScale";
+    public const string TrueColorKey = "TrueColor";
+    public const string SmoothTexturesKey = "SmoothTextures";
+    public const string SmoothMoviesKey = "SmoothMovies";
 
     const float SixteenNine = 16f / 9f;
     const int PictureW = 320;
@@ -45,6 +48,7 @@ public static class GraphicsOptions
 
     public static void Apply()
     {
+        ApplyImageQuality();
         int stored = ConfigManager.View.GetInt(AnisoKey, 16);
         GteDepth.Anisotropy = Snap(stored);
         GteDepth.Mipmaps = ConfigManager.View.GetBool(MipKey, true);
@@ -56,11 +60,50 @@ public static class GraphicsOptions
         var (w, h) = ContentSize();
         Console.WriteLine($"[deception] aniso {GteDepth.Anisotropy}, mipmaps {(GteDepth.Mipmaps ? "on" : "off")}, " +
                           $"frame {(_wide ? "16:9" : "4:3")}, borders {(_wide && !_hide ? "on" : "off")}, " +
-                          $"window {_scale}x ({w}x{h}), sharp walls {(ConfigManager.Game.HighDetailWalls ? "on" : "off")}");
+                          $"window {_scale}x ({w}x{h}), sharp walls {(ConfigManager.Game.HighDetailWalls ? "on" : "off")}; " +
+                          $"true color {GteDepth.TrueColor}, texture smoothing {GteDepth.BilinearTextures} " +
+                          $"(supported {GteDepth.BilinearTexturesSupported}), movie smoothing {GteDepth.SmoothMovies}");
+    }
+
+    internal static void ApplyImageQuality()
+    {
+        GteDepth.TrueColor = ConfigManager.View.GetBool(TrueColorKey, true);
+        GteDepth.BilinearTextures = ConfigManager.View.GetBool(SmoothTexturesKey, true);
+        GteDepth.SmoothMovies = ConfigManager.View.GetBool(SmoothMoviesKey, true);
     }
 
     static void Draw()
     {
+        bool trueColor = GteDepth.TrueColor;
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.true_color"), ref trueColor))
+        {
+            ConfigManager.View.SetBool(TrueColorKey, trueColor);
+            ApplyImageQuality();
+            ConfigManager.SaveView(PanelManager.Panels);
+        }
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Localization.T("kagero.graphics.true_color.hint"));
+
+        bool smoothTextures = GteDepth.BilinearTextures;
+        if (!GteDepth.BilinearTexturesSupported) ImGui.BeginDisabled();
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.smooth_textures"), ref smoothTextures))
+        {
+            ConfigManager.View.SetBool(SmoothTexturesKey, smoothTextures);
+            ApplyImageQuality();
+            ConfigManager.SaveView(PanelManager.Panels);
+        }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(Localization.T("kagero.graphics.smooth_textures.hint"));
+        if (!GteDepth.BilinearTexturesSupported) ImGui.EndDisabled();
+
+        bool smoothMovies = GteDepth.SmoothMovies;
+        if (ImGui.Checkbox(Localization.T("kagero.graphics.smooth_movies"), ref smoothMovies))
+        {
+            ConfigManager.View.SetBool(SmoothMoviesKey, smoothMovies);
+            ApplyImageQuality();
+            ConfigManager.SaveView(PanelManager.Panels);
+        }
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Localization.T("kagero.graphics.smooth_movies.hint"));
+
         AnisoLabels[0] = Localization.T("kagero.graphics.anisotropy.off");
         int aniso = IndexOf(GteDepth.Anisotropy);
         if (ImGui.Combo(Localization.T("kagero.graphics.anisotropy"), ref aniso, AnisoLabels, AnisoLabels.Length))
@@ -137,6 +180,30 @@ public static class GraphicsOptions
     // the common settings; merging here also handles a live language change.
     const string Strings = """
     {"strings": {
+      "kagero.graphics.true_color": {
+        "en": "24-bit colour (less dithering)", "pt-BR": "Cor em 24 bits (menos quadriculado)", "es-419": "Color de 24 bits (menos tramado)"
+      },
+      "kagero.graphics.true_color.hint": {
+        "en": "Keeps smooth shaded colours without adding the PS1 dither pattern. Dithering already in the original artwork remains.",
+        "pt-BR": "Preserva as cores dos sombreamentos sem adicionar o quadriculado do PS1. O padrão já gravado na arte original permanece.",
+        "es-419": "Conserva los colores del sombreado sin añadir el tramado de PS1. El patrón incluido en el arte original permanece."
+      },
+      "kagero.graphics.smooth_textures": {
+        "en": "Smooth enlarged textures", "pt-BR": "Suavizar texturas ampliadas", "es-419": "Suavizar texturas ampliadas"
+      },
+      "kagero.graphics.smooth_textures.hint": {
+        "en": "Blends neighbouring texture colours in OpenGL 3.3/4.5. Reduces block edges; may soften text. Does not create HD detail. Turn off for the original pixel grid.",
+        "pt-BR": "Mistura cores vizinhas das texturas no OpenGL 3.3/4.5. Reduz as bordas dos pixels e pode suavizar letras. Não cria detalhes HD. Desative para manter os pixels originais.",
+        "es-419": "Mezcla colores vecinos de las texturas en OpenGL 3.3/4.5. Reduce los bordes de píxel y puede suavizar letras. No crea detalles HD. Desactívalo para conservar los píxeles originales."
+      },
+      "kagero.graphics.smooth_movies": {
+        "en": "Smooth videos", "pt-BR": "Suavizar vídeos", "es-419": "Suavizar videos"
+      },
+      "kagero.graphics.smooth_movies.hint": {
+        "en": "Interpolates decoded video pixels when enlarged. The original video resolution and compression remain unchanged.",
+        "pt-BR": "Interpola os pixels dos vídeos ao ampliar. A resolução e a compressão do vídeo original continuam limitando o detalhe.",
+        "es-419": "Interpola los píxeles de video al ampliarlos. La resolución y la compresión originales siguen limitando el detalle."
+      },
       "kagero.graphics.anisotropy": {
         "en": "Anisotropic filtering", "pt-BR": "Filtragem anisotrópica", "es-419": "Filtrado anisotrópico"
       },

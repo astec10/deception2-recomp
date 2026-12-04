@@ -64,6 +64,8 @@ jobs:
           echo "KAGEROHDMILLENNIA_BUILD=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_ENV"
       - name: Test package validation failures
         run: python -m unittest discover -s scripts/tests -p 'test_verify_package.py' -v
+      - name: Test diagnostics without a disc or GPU
+        run: dotnet run --project tests/Kagero.Diagnostics.Tests -c Release -- "$RUNNER_TEMP/kagero-diagnostic-tests"
 
       - name: Build Windows ZIP and installer
         if: matrix.platform == 'windows'

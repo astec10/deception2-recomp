@@ -26,7 +26,7 @@ contêm código e configuração; a compilação do jogo usa o disco do jogador.
 | Ordem | Melhoria | Dificuldade | Dependência ou principal cuidado |
 |---|---|---|---|
 | 5 | Automatizar builds e validações em Windows e Linux | Média | Concluída. CI aprovado nos dois sistemas, com ZIP/instalador Windows, AppImage Linux e relatórios disponíveis nos artefatos. |
-| 6 | Diagnóstico de desempenho e relatório de falhas | Média | Medir CPU, GPU, áudio e tempos de carregamento. |
+| 6 | Diagnóstico de desempenho e relatório de falhas | Média | Implementada: CPU do processo, quadros, passes da GPU, áudio, tempos de inicialização, exportação e falhas. Carregamento por sala ainda exige instrumentação específica. |
 | 7 | Melhorar cópias e recuperação de saves | Média | Aproveitar o mecanismo existente e validar recuperação. |
 | 8 | Perfis de teclado, mouse e controle | Média | Preservar os perfis diferentes de caminhada e menus. |
 | 9 | Modo noturno e compressão de áudio | Média | Controle opcional no sinal final, com verificação de clipping. |
@@ -114,7 +114,44 @@ versão no fork, o CI usará a mesma regra de versão já aplicada pelo launcher
 Os pacotes de teste ficam nos artefatos do Actions por 14 dias. A geração e a
 inspeção dos pacotes não comprovam instalação/desinstalação nem uma campanha
 jogável em Linux. Detalhes e comandos em [PACKAGING.md](PACKAGING.md).
-O próximo item da lista é o diagnóstico de desempenho e falhas (etapa 6).
+
+## Etapa 6 e ajuste da imagem
+
+- A página **Diagnósticos** registra uma janela de 60 amostras, exporta JSON e
+  abre o perfilador existente. O arquivo automático é atualizado a cada 5 s
+  enquanto há amostras. Os relatórios ficam locais e o dump de RAM começa desligado.
+- Os tempos do launcher distinguem inicialização, seleção do disco, chave do
+  cache, recompilação e compilação. Falhas guardam a etapa e o contexto disponível;
+  o launcher agora preserva o código de saída da entrada do jogo.
+- Resultados de GPU ausentes permanecem desconhecidos; quadros sem consultas
+  emitidas não entram na média como zero. CPU do processo e tempo de parede fora
+  das esperas identificadas são medidas diferentes. O último overlay carregado
+  não identifica, sozinho, a sala ou a fase atual.
+- Nove verificações de diagnósticos e preferências passaram localmente sem disco
+  ou GPU. Outros nove testes conferiram as regras dos pacotes, incluindo a
+  rejeição de relatórios locais de diagnóstico e falhas no conteúdo distribuído.
+- A publicação autossuficiente Windows compilou com os quatro avisos já
+  existentes. O manifesto passa a incluir `Diagnostics.cs`: 50 arquivos de
+  fontes e configuração, sujeito também à conferência do pacote em CI.
+- O relato de imagem pixelada motivou três controles de vídeo: cor em 24 bits,
+  suavização de texturas ampliadas e suavização de vídeos. Começam ativados e
+  podem ser desligados individualmente. A interpolação das texturas exige
+  OpenGL 3.3/4.5; o filtro RGB24 e a cor em 24 bits também funcionam no caminho 2.1.
+- Na execução real Windows com R09 e OpenGL 4.5, recompilar levou 2,732 s e
+  compilar levou 58,941 s. Foram observados 129 s sem relatório de falha. O
+  relatório confirmou os três controles ativos, escala interna 8 e apresentação
+  contínua depois do vídeo. A última amostra teve 30,00 quadros/s, p99 de 33,38 ms,
+  CPU do processo de 3,65% normalizada e 7,77 ms nos passes medidos da GPU.
+- A saída de áudio abriu em 48 kHz. Houve uma fila esvaziada e um reinício durante
+  a inicialização; a última amostra registrou zero novos eventos. Isso é uma
+  observação do trecho testado, não uma garantia de áudio sem interrupções.
+
+Os detalhes e limites estão em [DIAGNOSTICS.md](DIAGNOSTICS.md) e
+[IMAGE-QUALITY.md](IMAGE-QUALITY.md). Filtragem não reconstrói arte HD nem remove
+todo padrão gravado nas texturas. A comparação visual da mesma tela e a audição
+continuam pendentes; os testes automatizados não as substituem. Também não foram
+provocados travamentos reais do jogo para testar o watchdog de ponta a ponta.
+O próximo item numerado é cópia e recuperação de saves (etapa 7).
 
 ## Compatibilidade preservada durante a identificação do fork
 

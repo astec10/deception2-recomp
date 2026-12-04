@@ -1,5 +1,10 @@
 # Development: building, running and measuring
 
+For the Kagero fork, current performance and failure reporting is documented in
+[DIAGNOSTICS.md](DIAGNOSTICS.md), with results in
+[KAGERO-HD-ROADMAP.md](KAGERO-HD-ROADMAP.md). The material below is inherited
+King's Field history and its game-specific probes are not Kagero validation.
+
 Everything needed to get the port compiling, running and reporting on itself.
 The recompiler's own quirks are in [RECOMPILATION.md](RECOMPILATION.md); the
 patches to the RecompOne checkout are in [RUNTIME.md](RUNTIME.md).

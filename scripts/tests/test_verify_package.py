@@ -94,11 +94,12 @@ class PackageTests(unittest.TestCase):
     def test_disc_save_and_generated_game_files_fail(self):
         root, _, _ = self.fixture()
         for name in ["Game.BIN", "game.cue", "game.iso", "game.chd", "SYSTEM.CNF",
-                     "carda.sav", "cardb.sav.bak", "level.fog", "settings.json", "interface.ini", "Deception.dll"]:
+                     "carda.sav", "cardb.sav.bak", "level.fog", "settings.json", "interface.ini", "Deception.dll",
+                     "diagnostics/session-latest.json", "crashes/failure.log"]:
             with self.subTest(name=name):
                 path = root / "accidental" / name
                 self.write(path)
-                with self.assertRaisesRegex(ValueError, "disc file|player or generated"):
+                with self.assertRaisesRegex(ValueError, "disc file|player or generated|player diagnostic"):
                     self.verify(root)
                 path.unlink()
 

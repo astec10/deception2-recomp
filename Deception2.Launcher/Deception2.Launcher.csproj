@@ -56,6 +56,9 @@
         <Content Include="$(VerditeGameRoot)InputSupport.cs"
                  Link="content/src/InputSupport.cs"
                  CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="$(VerditeGameRoot)Diagnostics.cs"
+                 Link="content/src/Diagnostics.cs"
+                 CopyToOutputDirectory="PreserveNewest" />
         <Content Include="$(VerditeGameRoot)GraphicsOptions.cs"
                  Link="content/src/GraphicsOptions.cs"
                  CopyToOutputDirectory="PreserveNewest" />

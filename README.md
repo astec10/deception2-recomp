@@ -15,11 +15,13 @@ Development proceeds from the smallest changes to the larger engine work. See th
 - Adjustable render scale
 - Windowed, fullscreen, and borderless options
 - Anisotropic filtering and mipmaps
+- Optional 24-bit colour and texture/video smoothing; see [image quality and limitations](docs/IMAGE-QUALITY.md)
 - Optional side art on a 16:9 frame
 - High-detail textures for walls and doors
 - Named OpenGL backend choices, with the active backend displayed
 - Audio output selection, with a system-default fallback after restart
 - Portuguese translations for host settings and Kagero's graphics options
+- Optional frame/CPU/GPU/audio diagnostics, local JSON/CSV export and persistent failure reports; see [diagnostics](docs/DIAGNOSTICS.md)
 
 ## Status
 

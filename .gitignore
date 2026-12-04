@@ -30,6 +30,7 @@ settings.json
 /icon.ico
 # The runtime's crash reports (0107), with the game RAM beside each.
 /crashes/
+/diagnostics/
 interface.ini
 
 # Written by patches/MapFog.cs beside the memory card: explored-tile records.
