@@ -25,7 +25,7 @@ contêm código e configuração; a compilação do jogo usa o disco do jogador.
 
 | Ordem | Melhoria | Dificuldade | Dependência ou principal cuidado |
 |---|---|---|---|
-| 5 | Automatizar builds e validações em Windows e Linux | Média | Implementado o CI com ZIP/instalador Windows e AppImage Linux. Validação local aprovada; execução remota em verificação. |
+| 5 | Automatizar builds e validações em Windows e Linux | Média | Concluída. CI aprovado nos dois sistemas, com ZIP/instalador Windows, AppImage Linux e relatórios disponíveis nos artefatos. |
 | 6 | Diagnóstico de desempenho e relatório de falhas | Média | Medir CPU, GPU, áudio e tempos de carregamento. |
 | 7 | Melhorar cópias e recuperação de saves | Média | Aproveitar o mecanismo existente e validar recuperação. |
 | 8 | Perfis de teclado, mouse e controle | Média | Preservar os perfis diferentes de caminhada e menus. |
@@ -93,8 +93,23 @@ upstream. Não há suporte implementado a Vulkan ou Direct3D nesta etapa.
   validado, sem disco, saves ou DLL gerada do jogo.
 - O launcher do pacote reconheceu e ignorou uma fonte C# fora do manifesto,
   usando um diretório temporário de dados. Essa verificação não executa o jogo.
-- Inno Setup não está instalado localmente. O CI exige a geração do instalador;
-  os resultados remotos de Windows e Linux ainda estão em verificação.
+- [CI remoto #1](https://github.com/astec10/deception2-recomp/actions/runs/47261297901)
+  aprovado para o commit `9969e643e`: os jobs `shaders`, `package-windows` e
+  `package-linux` terminaram com sucesso. Os nove testes passaram nos dois
+  sistemas, assim como o manifesto de 49 arquivos e a exclusão de fontes antigas.
+- O runner Windows gerou o ZIP e o instalador Inno Setup; o ZIP passou na
+  comparação de todos os arquivos. O runner Linux gerou o AppImage, extraiu seu
+  conteúdo e validou os arquivos extraídos. Relatórios JSON e logs foram enviados
+  junto dos artefatos. Inno Setup não foi necessário na máquina local.
+- Os quatro avisos já existentes no renderizador permanecem. O Actions também
+  informou a execução das actions herdadas de Node 20 em Node 24; nenhum desses
+  avisos impediu os três jobs de concluir.
+
+O fork remoto ainda não tem tags de versão, então essa execução usou o fallback
+documentado `0.0.0`, com o commit de integração do PR `39f9b35d2` no binário.
+O checkout local possui as tags herdadas do upstream e produziu `0.1.1`.
+Nenhuma tag ou release foi publicada nesta etapa. Quando houver uma tag de
+versão no fork, o CI usará a mesma regra de versão já aplicada pelo launcher.
 
 Os pacotes de teste ficam nos artefatos do Actions por 14 dias. A geração e a
 inspeção dos pacotes não comprovam instalação/desinstalação nem uma campanha

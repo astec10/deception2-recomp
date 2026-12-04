@@ -36,6 +36,11 @@ a clean checkout without a disc, .NET 10, the reachable release tag and the
 checkout's commit. The launcher project builds its RecompOne project references;
 the disc-dependent `Deception.csproj` is deliberately not built.
 
+A fork without reachable version tags builds as `0.0.0`. This can differ from a
+local checkout that fetched the upstream tags. Pull-request artifacts record the
+tested merge commit, which can differ from the branch head. These are test
+artifacts, not a new release or tag.
+
 `scripts/verify_package.py` checks the exact content manifest, Kagero sources and
 configuration, required runtime files, .NET 10, disabled QuickJit, four licenses,
 version/commit metadata and platform entry points. It rejects disc images,
